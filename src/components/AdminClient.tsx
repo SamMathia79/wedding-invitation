@@ -801,14 +801,11 @@ export default function AdminClient({
                   </button>
                 </div>
                 <div className="media-preview-box">
-                  {settings.bgVenue ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={settings.bgVenue} alt="RSVP background preview" />
-                  ) : (
-                    <span style={{ color: '#aaa', fontSize: '0.85rem' }}>
-                      No image set
-                    </span>
-                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={settings.bgVenue || '/assets/bg-curtain.jpg'}
+                    alt="RSVP background preview"
+                  />
                 </div>
                 <div className="upload-row">
                   <label className="btn-upload">
@@ -853,7 +850,7 @@ export default function AdminClient({
                 <div className="media-preview-box">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={settings.bgWelcome || settings.bgVenue || '/assets/bg-venue.jpg'}
+                    src={settings.bgWelcome || '/assets/bg-welcome.jpg'}
                     alt="Slide 2 preview"
                   />
                 </div>
@@ -900,7 +897,7 @@ export default function AdminClient({
                 <div className="media-preview-box">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={settings.bgLocation || settings.bgHero || '/assets/bg-hero.jpg'}
+                    src={settings.bgLocation || '/assets/bg-location.jpg'}
                     alt="Slide 3 preview"
                   />
                 </div>
@@ -947,7 +944,7 @@ export default function AdminClient({
                 <div className="media-preview-box">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={settings.bgGift || settings.bgVenue || '/assets/bg-venue.jpg'}
+                    src={settings.bgGift || '/assets/bg-hero.jpg'}
                     alt="Slide 4 preview"
                   />
                 </div>
@@ -994,7 +991,7 @@ export default function AdminClient({
                 <div className="media-preview-box">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={settings.bgCurtain || settings.bgHero || '/assets/bg-hero.jpg'}
+                    src={settings.bgCurtain || '/assets/bg-curtain.jpg'}
                     alt="Curtain background"
                   />
                 </div>

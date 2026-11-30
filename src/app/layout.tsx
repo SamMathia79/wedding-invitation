@@ -19,9 +19,9 @@ function getBaseUrl(): string {
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseUrl()),
-  title: 'Samer & Rafca — Wedding Invitation | دعوة زفاف سامر ورفقا',
+  title: 'Samer & Rafca — Wedding Invitation | دعوة زفاف سامر ماتيا ورفقا شلش',
   description:
-    'Are inviting you to witness their love story • Sunday, January 3, 2027'
+    'We joyfully invite you to celebrate our wedding on JANUARY 3, 2027 at Church of the Nativity of the Lord • يسرّنا دعوتكم لمشاركتنا فرحتنا يوم ٣ كانون الثاني ٢٠٢٧'
 };
 
 export default function RootLayout({

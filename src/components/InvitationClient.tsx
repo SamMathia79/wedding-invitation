@@ -374,13 +374,13 @@ export default function InvitationClient({
     }
   };
 
-  // Resolve per-slide background images with graceful fallback
-  const bgCurtainUrl = settings.bgCurtain || settings.bgHero || '/assets/bg-hero.jpg';
+  // Resolve per-slide background images matching samer-and-rafca.vercel.app
+  const bgCurtainUrl = settings.bgCurtain || '/assets/bg-curtain.jpg';
   const bgSlide1 = settings.bgHero || '/assets/bg-hero.jpg';
-  const bgSlide2 = settings.bgWelcome || settings.bgVenue || '/assets/bg-venue.jpg';
-  const bgSlide3 = settings.bgLocation || settings.bgHero || '/assets/bg-hero.jpg';
-  const bgSlide4 = settings.bgGift || settings.bgVenue || '/assets/bg-venue.jpg';
-  const bgSlide5 = settings.bgVenue || settings.bgHero || '/assets/bg-venue.jpg';
+  const bgSlide2 = settings.bgWelcome || '/assets/bg-welcome.jpg';
+  const bgSlide3 = settings.bgLocation || '/assets/bg-location.jpg';
+  const bgSlide4 = settings.bgGift || '/assets/bg-hero.jpg';
+  const bgSlide5 = settings.bgVenue || '/assets/bg-curtain.jpg';
 
   return (
     <div className="invite-root" lang={lang} dir={dir} style={cmsThemeStyle}>

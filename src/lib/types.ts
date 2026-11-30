@@ -109,34 +109,35 @@ export const WEDDING_DATE_ISO = '2027-01-03T15:00:00+02:00';
 export const RSVP_DEADLINE_ISO = '2026-12-15T23:59:59+02:00';
 
 export const DEFAULT_SETTINGS: WeddingSettings = {
-  // Media (Parallax full-bleed photos on every slide)
-  bgCurtain: '/assets/bg-hero.jpg',
+  // Media (Matches exact slide arrangement on samer-and-rafca.vercel.app)
+  bgCurtain: '/assets/bg-curtain.jpg',
   bgHero: '/assets/bg-hero.jpg',
-  bgWelcome: '/assets/bg-venue.jpg',
-  bgLocation: '/assets/bg-hero.jpg',
-  bgGift: '/assets/bg-venue.jpg',
-  bgVenue: '/assets/bg-hero.jpg',
-  ogImage: '',
+  bgWelcome: '/assets/bg-welcome.jpg',
+  bgLocation: '/assets/bg-location.jpg',
+  bgGift: '/assets/bg-hero.jpg',
+  bgVenue: '/assets/bg-curtain.jpg',
+  ogImage: '/assets/og-whatsapp.jpg',
   musicUrl: '/assets/wedding.wav',
   musicEnabled: 'true',
 
-  // Typography & Theme (Matches evitelb.com/Sako&Aimee: PT Serif + Montserrat + Pinyon Script)
-  fontEN: 'ptserif',
+  // Typography & Theme (Matches samer-and-rafca.vercel.app)
+  fontEN: 'cormorant',
   fontAR: 'amiri',
-  fontBody: 'montserrat',
-  accentColor: '#ffffff',
-  bgCreamColor: '#161412',
-  overlayOpacity: '0.48',
+  fontBody: 'blinker',
+  accentColor: '#768968',
+  bgCreamColor: '#faf7f2',
+  overlayOpacity: '0.35',
 
-  // Couple, Slide 1 & Slide 2 Copy
+  // Couple, Slide 1 & Slide 2 Copy (Matches samer-and-rafca.vercel.app)
   monogram: 'S&R',
   coupleNamesEN: 'Samer & Rafca',
-  coupleNamesAR: 'سامر ورفقا',
+  coupleNamesAR: 'سامر ماتيا ورفقا شلش',
   heroEyebrowEN: 'TOGETHER WITH OUR FAMILIES',
-  heroEyebrowAR: 'بمباركة الأهل، يسرّنا دعوتكم',
+  heroEyebrowAR: 'مع عائلتيهما',
   heroLeadEN:
-    'Joyfully invite you to celebrate our wedding and the beginning of our forever',
-  heroLeadAR: 'ندعوكم لمشاركتنا فرحتنا والاحتفال ببداية حياتنا معاً',
+    'Joyfully request the honor of your presence at their Wedding Ceremony',
+  heroLeadAR:
+    'بنعمة الله وبركته، وبفرحٍ يملأ قلبيهما يتشرّفان بدعوتكم مع عائلتيهما، لمشاركتهما فرحة إكليلهما المقدّس',
   weddingDateEN: 'JANUARY 3, 2027',
   weddingDateAR: '٣ كانون الثاني ٢٠٢٧',
   curtainDatePill: 'JANUARY 3, 2027 • 3:00 PM',
@@ -155,15 +156,15 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   guestBodyAR:
     'بِمُبَارَكَةِ العَائِلَتَيْنِ الكَرِيمَتَيْنِ\nيَسُرُّنَا دَعْوَتُكُمْ لِمُشَارَكَتِنَا فَرْحَةَ\nإِكْلِيلِ وَلَدَيْنَا',
 
-  // Slide 3: Unified Ceremony & Reception Location (Nativité du Seigneur - Hadath)
+  // Slide 3: Unified Ceremony & Cocktail Reception Location
   venueNameEN: 'Church of the Nativity of the Lord',
-  venueNameAR: 'كنيسة ميلاد الرب',
-  venueAddressEN: 'Hadath, Mount Lebanon',
-  venueAddressAR: 'الحدث، جبل لبنان',
+  venueNameAR: 'كاتدرائية ميلاد الرب يسوع المسيح',
+  venueAddressEN: 'Hadath- Baabda',
+  venueAddressAR: 'الحدث – بعبدا',
   locationMapUrl: 'https://maps.app.goo.gl/6XWJ5e1X8x4NA8ne7',
   locationLat: '33.8315329',
   locationLng: '35.5319218',
-  showEmbeddedMap: 'false',
+  showEmbeddedMap: 'true',
 
   ceremonyTitleEN: 'Ceremony',
   ceremonyTitleAR: 'الإكليل',
@@ -171,15 +172,15 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   ceremonyTimeAR: '٣:٠٠ بعد الظهر',
 
   showReceptionSchedule: 'true',
-  receptionTitleEN: 'Reception',
-  receptionTitleAR: 'الاستقبال',
+  receptionTitleEN: 'Cocktail Reception (Church Salon)',
+  receptionTitleAR: 'حفل كوكتيل (في صالون الكنيسة)',
   receptionTimeEN: '5:00 PM',
   receptionTimeAR: '٥:٠٠ مساءً',
 
   // Slide 5: RSVP (+1 up to +4)
   maxPlusGuests: '4',
 
-  // Slide 4: Whish Money Gift Registry (Matches evitelb Slide 4)
+  // Slide 4: Whish Money Gift Registry
   whishEnabled: 'true',
   whishTitleEN: 'Thank you',
   whishTitleAR: 'شكراً لكم',
