@@ -33,13 +33,26 @@ export interface WeddingSettings {
   musicUrl: string;
   musicEnabled: string; // 'true' | 'false'
 
-  // 2. Typography & Visual Theme (CMS)
-  fontEN: string; // 'ptserif' | 'cormorant' | 'playfair' | 'cinzel'
-  fontAR: string; // 'amiri' | 'notonaskh' | 'arefruqaa' | 'cairo'
-  fontBody: string; // 'montserrat' | 'blinker'
+  // 2. General Typography & Visual Theme (CMS)
+  fontEN: string; // General English heading font id
+  fontAR: string; // General Arabic page font id
+  fontBody: string; // General body sans/serif font id
   accentColor: string;
   bgCreamColor: string;
   overlayOpacity: string; // '0.30' .. '0.75'
+
+  // 2B. Bride & Groom Names Dedicated Typography, Spacing & Alignment Controls
+  namesFontEN: string; // Dedicated font id for English couple names
+  namesFontAR: string; // Dedicated font id for Arabic couple names
+  namesScaleEN: string; // '0.65' .. '1.60' (default '1')
+  namesScaleAR: string; // '0.65' .. '1.60' (default '1')
+  namesLetterSpacingEN: string; // em value e.g. '0' .. '0.30'
+  namesWordSpacing: string; // em value e.g. '-0.08' .. '0.60'
+  namesLineHeight: string; // '0.85' .. '2.10'
+  namesMarginY: string; // rem value e.g. '0.2'
+  namesAlign: string; // 'left' | 'center' | 'right'
+  namesWeight: string; // '400' | '600' | '700'
+  namesColor: string; // hex e.g. '#ffffff'
 
   // 3. Couple, Slide 1 (Hero) & Slide 2 (Verse & Families) Copy
   monogram: string;
@@ -109,7 +122,7 @@ export const WEDDING_DATE_ISO = '2027-01-03T15:00:00+02:00';
 export const RSVP_DEADLINE_ISO = '2026-12-15T23:59:59+02:00';
 
 export const DEFAULT_SETTINGS: WeddingSettings = {
-  // Media (Matches exact slide arrangement on samer-and-rafca.vercel.app)
+  // Media (Matches samer-and-rafca.vercel.app)
   bgCurtain: '/assets/bg-curtain.jpg',
   bgHero: '/assets/bg-hero.jpg',
   bgWelcome: '/assets/bg-welcome.jpg',
@@ -120,7 +133,7 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   musicUrl: '/assets/wedding.wav',
   musicEnabled: 'true',
 
-  // Typography & Theme (Matches samer-and-rafca.vercel.app)
+  // General Page Typography & Theme
   fontEN: 'cormorant',
   fontAR: 'amiri',
   fontBody: 'blinker',
@@ -128,7 +141,20 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   bgCreamColor: '#faf7f2',
   overlayOpacity: '0.35',
 
-  // Couple, Slide 1 & Slide 2 Copy (Matches samer-and-rafca.vercel.app)
+  // Bride & Groom Names Dedicated Typography, Spacing & Alignment
+  namesFontEN: 'sacramento',
+  namesFontAR: 'arefruqaa',
+  namesScaleEN: '1',
+  namesScaleAR: '1',
+  namesLetterSpacingEN: '0',
+  namesWordSpacing: '0',
+  namesLineHeight: '1.18',
+  namesMarginY: '0.2',
+  namesAlign: 'center',
+  namesWeight: '400',
+  namesColor: '#ffffff',
+
+  // Couple, Slide 1 & Slide 2 Copy
   monogram: 'S&R',
   coupleNamesEN: 'Samer & Rafca',
   coupleNamesAR: 'سامر ماتيا ورفقا شلش',

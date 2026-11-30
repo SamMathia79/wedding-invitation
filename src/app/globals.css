@@ -197,6 +197,118 @@ body {
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65), 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
+/* Dedicated Bride & Groom Couple Names Block (CMS Controlled) */
+.couple-names-en {
+  width: 100%;
+  font-family: var(--font-names-en, 'Sacramento', cursive);
+  font-size: calc(clamp(2.45rem, 5.8vw, 3.4rem) * var(--names-scale-en, 1));
+  font-weight: var(--names-weight, 400);
+  letter-spacing: var(--names-letter-spacing-en, 0em);
+  word-spacing: var(--names-word-spacing, 0em);
+  line-height: var(--names-line-height, 1.18);
+  text-align: var(--names-align, center);
+  margin-top: var(--names-margin-y, 0.2rem);
+  margin-bottom: var(--names-margin-y, 0.2rem);
+  color: var(--names-color, #ffffff);
+  white-space: pre-line;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.couple-names-ar {
+  width: 100%;
+  font-family: var(--font-names-ar, 'Aref Ruqaa', serif);
+  font-size: calc(clamp(1.75rem, 4.2vw, 2.45rem) * var(--names-scale-ar, 1));
+  font-weight: var(--names-weight, 400);
+  letter-spacing: 0;
+  word-spacing: var(--names-word-spacing, 0em);
+  line-height: var(--names-line-height, 1.32);
+  text-align: var(--names-align, center);
+  margin-top: var(--names-margin-y, 0.2rem);
+  margin-bottom: var(--names-margin-y, 0.2rem);
+  color: var(--names-color, #ffffff);
+  white-space: pre-line;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.welcome-curtain-ar-sub {
+  font-size: calc(clamp(1.4rem, 3.2vw, 1.85rem) * var(--names-scale-ar, 1));
+}
+
+/* Font Specimen Gallery Grid in Admin CMS */
+.font-specimen-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.font-specimen-card {
+  border: 1px solid #e4dccb;
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  background: #fcfaf6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.font-specimen-card.selected {
+  border-color: #768968;
+  background: #f5f8f2;
+  box-shadow: 0 4px 16px rgba(118, 137, 104, 0.16);
+}
+
+.font-specimen-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  color: #6e6559;
+  font-weight: 600;
+}
+
+.font-specimen-sample {
+  font-size: 1.7rem;
+  color: #1e1d1b;
+  line-height: 1.35;
+  padding: 0.35rem 0;
+  word-break: break-word;
+}
+
+.font-specimen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.align-toggle-group {
+  display: inline-flex;
+  border: 1px solid #d4c8b4;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.align-toggle-btn {
+  flex: 1;
+  padding: 0.62rem 0.9rem;
+  border: none;
+  background: transparent;
+  color: #5a5246;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.align-toggle-btn.active {
+  background: #1e1d1b;
+  color: #fff;
+}
+
 /* Sacramento Signature Script Class */
 .sacramento-script {
   font-family: var(--font-script), cursive;

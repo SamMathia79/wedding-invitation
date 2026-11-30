@@ -23,6 +23,14 @@ import {
   Users
 } from 'lucide-react';
 import {
+  ARABIC_FONTS,
+  BODY_FONTS,
+  ENGLISH_FONTS,
+  resolveArabicFont,
+  resolveBodyFont,
+  resolveEnglishFont
+} from '@/lib/fonts';
+import {
   DEFAULT_SETTINGS,
   Guest,
   RsvpStatus,
@@ -50,32 +58,18 @@ type MediaSlot =
   | 'musicUrl';
 
 const ACCENT_SWATCHES = [
-  { label: 'Pure White (Evite Classic)', hex: '#ffffff' },
+  { label: 'Olive Sage', hex: '#768968' },
+  { label: 'Pure White', hex: '#ffffff' },
   { label: 'Champagne Gold', hex: '#c5a059' },
   { label: 'Rose Gold', hex: '#b76e79' },
-  { label: 'Olive Sage', hex: '#768968' },
   { label: 'Warm Sand', hex: '#e6d3b3' }
 ];
 
 const BG_SWATCHES = [
-  { label: 'Espresso Dark', hex: '#161412' },
   { label: 'Warm Ivory', hex: '#faf7f2' },
+  { label: 'Espresso Dark', hex: '#161412' },
   { label: 'Charcoal Velvet', hex: '#221f1c' }
 ];
-
-const EN_FONT_CSS: Record<string, string> = {
-  ptserif: 'var(--font-ptserif), Georgia, serif',
-  cormorant: 'var(--font-cormorant), Georgia, serif',
-  playfair: 'var(--font-playfair), Georgia, serif',
-  cinzel: 'var(--font-cinzel), Georgia, serif'
-};
-
-const AR_FONT_CSS: Record<string, string> = {
-  amiri: 'var(--font-amiri), Georgia, serif',
-  notonaskh: 'var(--font-notonaskh), serif',
-  arefruqaa: 'var(--font-arefruqaa), serif',
-  cairo: 'var(--font-cairo), sans-serif'
-};
 
 function generateRandomCode(): string {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -1153,226 +1147,722 @@ export default function AdminClient({
         )}
 
         {/* ====================================================
-            TAB 2: FONTS, COLORS & VISUAL THEME CMS
+            TAB 2: FONTS, BRIDE & GROOM STUDIO & FONT SHOWCASE
            ==================================================== */}
         {activeTab === 'design' && (
-          <section className="admin-panel">
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '0.75rem'
-              }}
-            >
-              <div>
-                <h3>Fonts, Colors &amp; Theme Styling</h3>
-                <p className="muted">
-                  Choose English &amp; Arabic typography, accent color palette,
-                  and photo overlay darkness.
+          <>
+            {/* PANEL A: BRIDE & GROOM NAMES — FONTS, SPACING & ALIGNMENT */}
+            <section className="admin-panel">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '0.75rem'
+                }}
+              >
+                <div>
+                  <h3>Bride &amp; Groom Names — Fonts, Spacing &amp; Alignment</h3>
+                  <p className="muted">
+                    Customize English &amp; Arabic fonts, size, word/letter
+                    spacing, line height, margins, and alignment for the couple
+                    names (use Enter for multi-line layout).
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        namesFontEN: DEFAULT_SETTINGS.namesFontEN,
+                        namesFontAR: DEFAULT_SETTINGS.namesFontAR,
+                        namesScaleEN: DEFAULT_SETTINGS.namesScaleEN,
+                        namesScaleAR: DEFAULT_SETTINGS.namesScaleAR,
+                        namesLetterSpacingEN: DEFAULT_SETTINGS.namesLetterSpacingEN,
+                        namesWordSpacing: DEFAULT_SETTINGS.namesWordSpacing,
+                        namesLineHeight: DEFAULT_SETTINGS.namesLineHeight,
+                        namesMarginY: DEFAULT_SETTINGS.namesMarginY,
+                        namesAlign: DEFAULT_SETTINGS.namesAlign,
+                        namesWeight: DEFAULT_SETTINGS.namesWeight,
+                        namesColor: DEFAULT_SETTINGS.namesColor
+                      }))
+                    }
+                  >
+                    Reset Name Style
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveSettings}
+                    disabled={savingSettings}
+                    className="btn-primary"
+                  >
+                    {savingSettings ? 'Saving...' : 'Save Fonts & Name Style'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Couple Names Text (supports multi-line & extra spaces) */}
+              <div className="settings-grid" style={{ marginTop: '1.1rem' }}>
+                <div className="form-group">
+                  <label>Bride &amp; Groom Names (English — multi-line supported)</label>
+                  <textarea
+                    rows={2}
+                    value={settings.coupleNamesEN}
+                    onChange={(e) => updateField('coupleNamesEN', e.target.value)}
+                    placeholder="Samer & Rafca"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>أسماء العروسين (Arabic — يدعم عدة أسطر)</label>
+                  <textarea
+                    rows={2}
+                    dir="rtl"
+                    value={settings.coupleNamesAR}
+                    onChange={(e) => updateField('coupleNamesAR', e.target.value)}
+                    placeholder="سامر ماتيا ورفقا شلش"
+                  />
+                </div>
+              </div>
+
+              {/* Dedicated Font Dropdowns + Alignment + Weight + Color */}
+              <div className="settings-grid">
+                <div className="form-group">
+                  <label>English Names Font (Dropdown)</label>
+                  <select
+                    value={settings.namesFontEN || 'sacramento'}
+                    onChange={(e) => updateField('namesFontEN', e.target.value)}
+                  >
+                    {ENGLISH_FONTS.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        style={{ fontFamily: f.family }}
+                      >
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Arabic Names Font — خط أسماء العروسين (Dropdown)</label>
+                  <select
+                    value={settings.namesFontAR || 'arefruqaa'}
+                    onChange={(e) => updateField('namesFontAR', e.target.value)}
+                  >
+                    {ARABIC_FONTS.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        style={{ fontFamily: f.family }}
+                      >
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Names Horizontal Alignment</label>
+                  <div className="align-toggle-group">
+                    {(['left', 'center', 'right'] as const).map((al) => (
+                      <button
+                        key={al}
+                        type="button"
+                        className={`align-toggle-btn ${
+                          (settings.namesAlign || 'center') === al
+                            ? 'active'
+                            : ''
+                        }`}
+                        onClick={() => updateField('namesAlign', al)}
+                      >
+                        {al === 'left'
+                          ? 'Left'
+                          : al === 'center'
+                            ? 'Center'
+                            : 'Right'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Names Font Weight</label>
+                  <select
+                    value={settings.namesWeight || '400'}
+                    onChange={(e) => updateField('namesWeight', e.target.value)}
+                  >
+                    <option value="400">Regular (400)</option>
+                    <option value="600">Semi-Bold (600)</option>
+                    <option value="700">Bold (700)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Names Text Color</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      type="color"
+                      value={settings.namesColor || '#ffffff'}
+                      onChange={(e) => updateField('namesColor', e.target.value)}
+                      style={{ width: '54px', height: '42px', padding: '4px' }}
+                    />
+                    <input
+                      type="text"
+                      value={settings.namesColor || '#ffffff'}
+                      onChange={(e) => updateField('namesColor', e.target.value)}
+                      style={{ width: '120px' }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Fine-Grained Size & Spacing Sliders */}
+              <div className="settings-grid">
+                <div className="form-group">
+                  <label>
+                    English Name Size (
+                    {Math.round(Number(settings.namesScaleEN || 1) * 100)}%)
+                  </label>
+                  <input
+                    type="range"
+                    min="0.65"
+                    max="1.60"
+                    step="0.05"
+                    value={settings.namesScaleEN || '1'}
+                    onChange={(e) => updateField('namesScaleEN', e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>
+                    Arabic Name Size (
+                    {Math.round(Number(settings.namesScaleAR || 1) * 100)}%)
+                  </label>
+                  <input
+                    type="range"
+                    min="0.65"
+                    max="1.60"
+                    step="0.05"
+                    value={settings.namesScaleAR || '1'}
+                    onChange={(e) => updateField('namesScaleAR', e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>
+                    Word Spacing ({Number(settings.namesWordSpacing || 0).toFixed(2)}em)
+                  </label>
+                  <input
+                    type="range"
+                    min="-0.08"
+                    max="0.60"
+                    step="0.02"
+                    value={settings.namesWordSpacing || '0'}
+                    onChange={(e) =>
+                      updateField('namesWordSpacing', e.target.value)
+                    }
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>
+                    English Letter Spacing (
+                    {Number(settings.namesLetterSpacingEN || 0).toFixed(2)}em)
+                  </label>
+                  <input
+                    type="range"
+                    min="-0.04"
+                    max="0.30"
+                    step="0.01"
+                    value={settings.namesLetterSpacingEN || '0'}
+                    onChange={(e) =>
+                      updateField('namesLetterSpacingEN', e.target.value)
+                    }
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>
+                    Line Height ({Number(settings.namesLineHeight || 1.18).toFixed(2)})
+                  </label>
+                  <input
+                    type="range"
+                    min="0.85"
+                    max="2.10"
+                    step="0.05"
+                    value={settings.namesLineHeight || '1.18'}
+                    onChange={(e) =>
+                      updateField('namesLineHeight', e.target.value)
+                    }
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>
+                    Top / Bottom Margin ({Number(settings.namesMarginY || 0.2).toFixed(1)}rem)
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="2.5"
+                    step="0.1"
+                    value={settings.namesMarginY || '0.2'}
+                    onChange={(e) => updateField('namesMarginY', e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Real-Time Couple Names & Page Typography Preview Over Photo */}
+              <div
+                className="cms-live-preview"
+                style={{
+                  position: 'relative',
+                  overflow: 'hidden',
+                  backgroundImage: `linear-gradient(rgba(16,14,12,${
+                    settings.overlayOpacity || 0.35
+                  }), rgba(16,14,12,${
+                    Number(settings.overlayOpacity || 0.35) + 0.15
+                  })), url('${settings.bgHero || '/assets/bg-hero.jpg'}')`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                  padding: '2.6rem 2rem'
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-block',
+                    border: '1px solid rgba(255,255,255,0.45)',
+                    background: 'rgba(18,15,12,0.45)',
+                    color: '#fff',
+                    padding: '0.24rem 0.95rem',
+                    borderRadius: '99px',
+                    fontSize: '0.72rem',
+                    letterSpacing: '0.14em',
+                    marginBottom: '1rem'
+                  }}
+                >
+                  LIVE BRIDE &amp; GROOM NAMES + PAGE PREVIEW
+                </span>
+
+                <div
+                  style={{
+                    width: '100%',
+                    fontFamily: resolveEnglishFont(
+                      settings.namesFontEN || 'sacramento',
+                      'sacramento'
+                    ),
+                    fontSize: `calc(2.8rem * ${settings.namesScaleEN || 1})`,
+                    fontWeight: Number(settings.namesWeight || 400),
+                    letterSpacing: `${settings.namesLetterSpacingEN || 0}em`,
+                    wordSpacing: `${settings.namesWordSpacing || 0}em`,
+                    lineHeight: Number(settings.namesLineHeight || 1.18),
+                    textAlign: (settings.namesAlign || 'center') as
+                      | 'left'
+                      | 'center'
+                      | 'right',
+                    marginTop: `${settings.namesMarginY || 0.2}rem`,
+                    marginBottom: `${settings.namesMarginY || 0.2}rem`,
+                    color: settings.namesColor || '#ffffff',
+                    whiteSpace: 'pre-line',
+                    textShadow: '0 3px 16px rgba(0,0,0,0.65)'
+                  }}
+                >
+                  {settings.coupleNamesEN}
+                </div>
+
+                <div
+                  dir="rtl"
+                  style={{
+                    width: '100%',
+                    fontFamily: resolveArabicFont(
+                      settings.namesFontAR || 'arefruqaa',
+                      'arefruqaa'
+                    ),
+                    fontSize: `calc(2.1rem * ${settings.namesScaleAR || 1})`,
+                    fontWeight: Number(settings.namesWeight || 400),
+                    wordSpacing: `${settings.namesWordSpacing || 0}em`,
+                    lineHeight: Number(settings.namesLineHeight || 1.3),
+                    textAlign: (settings.namesAlign || 'center') as
+                      | 'left'
+                      | 'center'
+                      | 'right',
+                    marginTop: `${settings.namesMarginY || 0.2}rem`,
+                    marginBottom: `${settings.namesMarginY || 0.2}rem`,
+                    color: settings.namesColor || '#ffffff',
+                    whiteSpace: 'pre-line',
+                    textShadow: '0 3px 16px rgba(0,0,0,0.65)'
+                  }}
+                >
+                  {settings.coupleNamesAR}
+                </div>
+
+                <p
+                  style={{
+                    marginTop: '1rem',
+                    fontFamily: resolveEnglishFont(settings.fontEN, 'cormorant'),
+                    color: 'rgba(255,255,255,0.92)',
+                    fontSize: '1.05rem',
+                    textShadow: '0 2px 10px rgba(0,0,0,0.6)'
+                  }}
+                >
+                  {settings.heroLeadEN}
+                </p>
+                <p
+                  dir="rtl"
+                  style={{
+                    marginTop: '0.35rem',
+                    fontFamily: resolveArabicFont(settings.fontAR, 'amiri'),
+                    color: 'rgba(255,255,255,0.92)',
+                    fontSize: '1.12rem',
+                    textShadow: '0 2px 10px rgba(0,0,0,0.6)'
+                  }}
+                >
+                  {settings.heroLeadAR}
+                </p>
+                <p
+                  style={{
+                    marginTop: '0.6rem',
+                    fontFamily: resolveBodyFont(settings.fontBody),
+                    color: 'rgba(255,255,255,0.85)',
+                    fontSize: '0.88rem',
+                    letterSpacing: '0.14em'
+                  }}
+                >
+                  {settings.venueNameEN} • {settings.weddingDateEN}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleSaveSettings}
-                disabled={savingSettings}
-                className="btn-primary"
+            </section>
+
+            {/* PANEL B: GENERAL PAGE FONTS DROPDOWNS & THEME COLORS */}
+            <section className="admin-panel">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '0.75rem'
+                }}
               >
-                {savingSettings ? 'Saving...' : 'Save Theme & Fonts'}
-              </button>
-            </div>
-
-            <div className="settings-grid" style={{ marginTop: '1.25rem' }}>
-              <div className="form-group">
-                <label>English Serif Display Font (+ Sacramento Script for Names)</label>
-                <select
-                  value={settings.fontEN}
-                  onChange={(e) => updateField('fontEN', e.target.value)}
+                <div>
+                  <h3>Page Fonts Dropdowns &amp; Theme Colors</h3>
+                  <p className="muted">
+                    Select general section heading fonts, Arabic body font,
+                    overlay darkness, and accent palette.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveSettings}
+                  disabled={savingSettings}
+                  className="btn-primary"
                 >
-                  <option value="ptserif">
-                    PT Serif + Sacramento Script (Evite Classic)
-                  </option>
-                  <option value="cormorant">
-                    Cormorant Garamond + Sacramento Script
-                  </option>
-                  <option value="playfair">
-                    Playfair Display + Sacramento Script
-                  </option>
-                  <option value="cinzel">
-                    Cinzel + Sacramento Script
-                  </option>
-                </select>
+                  {savingSettings ? 'Saving...' : 'Save Theme & Fonts'}
+                </button>
               </div>
 
-              <div className="form-group">
-                <label>Arabic Font (الخط العربي)</label>
-                <select
-                  value={settings.fontAR}
-                  onChange={(e) => updateField('fontAR', e.target.value)}
-                >
-                  <option value="amiri">Amiri — أميري (Classic Naskh)</option>
-                  <option value="notonaskh">
-                    Noto Naskh — نوتو نسخ (Refined Formal)
-                  </option>
-                  <option value="arefruqaa">
-                    Aref Ruqaa — عارف رقعة (Calligraphic)
-                  </option>
-                  <option value="cairo">Cairo — القاهرة (Modern Clean)</option>
-                </select>
-              </div>
+              <div className="settings-grid" style={{ marginTop: '1.15rem' }}>
+                <div className="form-group">
+                  <label>English Section Headings Font (Dropdown)</label>
+                  <select
+                    value={settings.fontEN}
+                    onChange={(e) => updateField('fontEN', e.target.value)}
+                  >
+                    {ENGLISH_FONTS.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        style={{ fontFamily: f.family }}
+                      >
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="form-group">
-                <label>Body / Uppercase Sans Font</label>
-                <select
-                  value={settings.fontBody}
-                  onChange={(e) => updateField('fontBody', e.target.value)}
-                >
-                  <option value="montserrat">Montserrat (Clean Modern Sans)</option>
-                  <option value="blinker">Blinker (Evite Geometric Sans)</option>
-                </select>
-              </div>
+                <div className="form-group">
+                  <label>Arabic Page Text Font — الخط العربي العام (Dropdown)</label>
+                  <select
+                    value={settings.fontAR}
+                    onChange={(e) => updateField('fontAR', e.target.value)}
+                  >
+                    {ARABIC_FONTS.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        style={{ fontFamily: f.family }}
+                      >
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="form-group">
-                <label>
-                  Photo Overlay Darkness (
-                  {Math.round(Number(settings.overlayOpacity || 0.65) * 100)}%)
-                </label>
-                <input
-                  type="range"
-                  min="0.30"
-                  max="0.85"
-                  step="0.05"
-                  value={settings.overlayOpacity || '0.65'}
-                  onChange={(e) => updateField('overlayOpacity', e.target.value)}
-                />
-              </div>
+                <div className="form-group">
+                  <label>Body / Subtitle Font (Dropdown)</label>
+                  <select
+                    value={settings.fontBody}
+                    onChange={(e) => updateField('fontBody', e.target.value)}
+                  >
+                    {BODY_FONTS.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        style={{ fontFamily: f.family }}
+                      >
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="form-group">
-                <label>Primary Accent Color</label>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <div className="form-group">
+                  <label>
+                    Photo Overlay Darkness (
+                    {Math.round(Number(settings.overlayOpacity || 0.35) * 100)}%)
+                  </label>
                   <input
-                    type="color"
-                    value={settings.accentColor || '#c5a059'}
-                    onChange={(e) => updateField('accentColor', e.target.value)}
-                    style={{ width: '54px', height: '42px', padding: '4px' }}
-                  />
-                  <input
-                    type="text"
-                    value={settings.accentColor}
-                    onChange={(e) => updateField('accentColor', e.target.value)}
-                    style={{ width: '120px' }}
+                    type="range"
+                    min="0.20"
+                    max="0.80"
+                    step="0.05"
+                    value={settings.overlayOpacity || '0.35'}
+                    onChange={(e) =>
+                      updateField('overlayOpacity', e.target.value)
+                    }
                   />
                 </div>
-                <div className="swatch-row">
-                  {ACCENT_SWATCHES.map((s) => (
-                    <button
-                      key={s.hex}
-                      type="button"
-                      title={s.label}
-                      onClick={() => updateField('accentColor', s.hex)}
-                      className={`color-swatch ${
-                        settings.accentColor.toLowerCase() === s.hex
-                          ? 'selected'
-                          : ''
-                      }`}
-                      style={{ background: s.hex }}
+
+                <div className="form-group">
+                  <label>Primary Accent Color</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      type="color"
+                      value={settings.accentColor || '#768968'}
+                      onChange={(e) => updateField('accentColor', e.target.value)}
+                      style={{ width: '54px', height: '42px', padding: '4px' }}
                     />
-                  ))}
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Page Background Color</label>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                  <input
-                    type="color"
-                    value={settings.bgCreamColor || '#faf7f2'}
-                    onChange={(e) => updateField('bgCreamColor', e.target.value)}
-                    style={{ width: '54px', height: '42px', padding: '4px' }}
-                  />
-                  <input
-                    type="text"
-                    value={settings.bgCreamColor}
-                    onChange={(e) => updateField('bgCreamColor', e.target.value)}
-                    style={{ width: '120px' }}
-                  />
-                </div>
-                <div className="swatch-row">
-                  {BG_SWATCHES.map((s) => (
-                    <button
-                      key={s.hex}
-                      type="button"
-                      title={s.label}
-                      onClick={() => updateField('bgCreamColor', s.hex)}
-                      className={`color-swatch ${
-                        settings.bgCreamColor.toLowerCase() === s.hex
-                          ? 'selected'
-                          : ''
-                      }`}
-                      style={{ background: s.hex }}
+                    <input
+                      type="text"
+                      value={settings.accentColor}
+                      onChange={(e) => updateField('accentColor', e.target.value)}
+                      style={{ width: '120px' }}
                     />
-                  ))}
+                  </div>
+                  <div className="swatch-row">
+                    {ACCENT_SWATCHES.map((s) => (
+                      <button
+                        key={s.hex}
+                        type="button"
+                        title={s.label}
+                        onClick={() => updateField('accentColor', s.hex)}
+                        className={`color-swatch ${
+                          settings.accentColor.toLowerCase() === s.hex
+                            ? 'selected'
+                            : ''
+                        }`}
+                        style={{ background: s.hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Page Background Color</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      type="color"
+                      value={settings.bgCreamColor || '#faf7f2'}
+                      onChange={(e) => updateField('bgCreamColor', e.target.value)}
+                      style={{ width: '54px', height: '42px', padding: '4px' }}
+                    />
+                    <input
+                      type="text"
+                      value={settings.bgCreamColor}
+                      onChange={(e) => updateField('bgCreamColor', e.target.value)}
+                      style={{ width: '120px' }}
+                    />
+                  </div>
+                  <div className="swatch-row">
+                    {BG_SWATCHES.map((s) => (
+                      <button
+                        key={s.hex}
+                        type="button"
+                        title={s.label}
+                        onClick={() => updateField('bgCreamColor', s.hex)}
+                        className={`color-swatch ${
+                          settings.bgCreamColor.toLowerCase() === s.hex
+                            ? 'selected'
+                            : ''
+                        }`}
+                        style={{ background: s.hex }}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Live Typography & Theme Preview */}
-            <div className="cms-live-preview">
-              <span
-                style={{
-                  display: 'inline-block',
-                  border: '1px solid rgba(255,255,255,0.45)',
-                  color: '#fff',
-                  padding: '0.24rem 0.95rem',
-                  borderRadius: '99px',
-                  fontSize: '0.72rem',
-                  letterSpacing: '0.14em',
-                  marginBottom: '0.9rem'
-                }}
-              >
-                LIVE SACRAMENTO + SERIF PREVIEW
-              </span>
-              <h2
-                style={{
-                  fontFamily: 'var(--font-sacramento), cursive',
-                  fontSize: '3.6rem',
-                  fontWeight: 400,
-                  color: '#ffffff',
-                  lineHeight: 1.1,
-                  marginBottom: '0.35rem'
-                }}
-              >
-                {settings.coupleNamesEN}
-              </h2>
-              <h3
-                style={{
-                  fontFamily: EN_FONT_CSS[settings.fontEN] || EN_FONT_CSS.ptserif,
-                  fontSize: '1.65rem',
-                  fontWeight: 400,
-                  letterSpacing: '0.08em',
-                  color: '#ffffff',
-                  marginBottom: '0.35rem'
-                }}
-              >
-                WE ARE TYING THE KNOT
-              </h3>
-              <h2
-                dir="rtl"
-                style={{
-                  fontFamily: AR_FONT_CSS[settings.fontAR] || AR_FONT_CSS.amiri,
-                  fontSize: '2rem',
-                  color: '#ebd5a7',
-                  marginBottom: '0.5rem'
-                }}
-              >
-                {settings.coupleNamesAR}
-              </h2>
-              <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.9rem' }}>
-                {settings.venueNameEN} • {settings.weddingDateEN}
+            {/* PANEL C: VISUAL DISPLAY OF ALL ARABIC & ENGLISH GOOGLE FONTS */}
+            <section className="admin-panel">
+              <h3>Arabic Google Fonts Showcase ({ARABIC_FONTS.length} Fonts)</h3>
+              <p className="muted">
+                Visual display of every available Arabic Google Font rendering
+                your actual names. Click a button on any card to apply it, then
+                click <strong>Save Theme &amp; Fonts</strong>.
               </p>
-            </div>
-          </section>
+
+              <div className="font-specimen-grid">
+                {ARABIC_FONTS.map((f) => {
+                  const isNames = (settings.namesFontAR || 'arefruqaa') === f.id;
+                  const isPage = settings.fontAR === f.id;
+                  return (
+                    <div
+                      key={f.id}
+                      className={`font-specimen-card ${
+                        isNames || isPage ? 'selected' : ''
+                      }`}
+                    >
+                      <div className="font-specimen-meta">
+                        <span>{f.label}</span>
+                        <span>{f.category}</span>
+                      </div>
+
+                      <div
+                        dir="rtl"
+                        className="font-specimen-sample"
+                        style={{ fontFamily: f.family }}
+                      >
+                        {settings.coupleNamesAR || 'سامر ماتيا ورفقا شلش'}
+                      </div>
+
+                      <p
+                        dir="rtl"
+                        style={{
+                          fontFamily: f.family,
+                          fontSize: '0.98rem',
+                          color: '#5a5246'
+                        }}
+                      >
+                        يسرّنا دعوتكم لمشاركتنا فرحة إكليلنا المقدّس
+                      </p>
+
+                      <div className="font-specimen-actions">
+                        <button
+                          type="button"
+                          onClick={() => updateField('namesFontAR', f.id)}
+                          className={`btn-sm ${
+                            isNames ? 'btn-whatsapp' : 'btn-link'
+                          }`}
+                        >
+                          {isNames ? '✓ Active for Names' : 'Use for Names'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateField('fontAR', f.id)}
+                          className={`btn-sm ${
+                            isPage ? 'btn-whatsapp' : 'btn-link'
+                          }`}
+                        >
+                          {isPage ? '✓ Active for Page' : 'Use for Page'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <hr
+                style={{
+                  border: 'none',
+                  borderTop: '1px solid #eee7da',
+                  margin: '2rem 0 1.5rem'
+                }}
+              />
+
+              <h3>English Google Fonts Showcase ({ENGLISH_FONTS.length} Fonts)</h3>
+              <p className="muted">
+                Visual display of every English script &amp; serif Google Font
+                rendering your names.
+              </p>
+
+              <div className="font-specimen-grid">
+                {ENGLISH_FONTS.map((f) => {
+                  const isNames =
+                    (settings.namesFontEN || 'sacramento') === f.id;
+                  const isHeading = settings.fontEN === f.id;
+                  return (
+                    <div
+                      key={f.id}
+                      className={`font-specimen-card ${
+                        isNames || isHeading ? 'selected' : ''
+                      }`}
+                    >
+                      <div className="font-specimen-meta">
+                        <span>{f.label}</span>
+                        <span>{f.category}</span>
+                      </div>
+
+                      <div
+                        className="font-specimen-sample"
+                        style={{ fontFamily: f.family }}
+                      >
+                        {settings.coupleNamesEN || 'Samer & Rafca'}
+                      </div>
+
+                      <p
+                        style={{
+                          fontFamily: f.family,
+                          fontSize: '0.95rem',
+                          color: '#5a5246'
+                        }}
+                      >
+                        Together with their families • January 3, 2027
+                      </p>
+
+                      <div className="font-specimen-actions">
+                        <button
+                          type="button"
+                          onClick={() => updateField('namesFontEN', f.id)}
+                          className={`btn-sm ${
+                            isNames ? 'btn-whatsapp' : 'btn-link'
+                          }`}
+                        >
+                          {isNames ? '✓ Active for Names' : 'Use for Names'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateField('fontEN', f.id)}
+                          className={`btn-sm ${
+                            isHeading ? 'btn-whatsapp' : 'btn-link'
+                          }`}
+                        >
+                          {isHeading
+                            ? '✓ Active for Headings'
+                            : 'Use for Headings'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ marginTop: '1.5rem', textAlign: 'right' }}>
+                <button
+                  type="button"
+                  onClick={handleSaveSettings}
+                  disabled={savingSettings}
+                  className="btn-primary"
+                >
+                  {savingSettings ? 'Saving...' : 'Save Theme & Fonts'}
+                </button>
+              </div>
+            </section>
+          </>
         )}
 
         {/* ====================================================

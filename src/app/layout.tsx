@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
+import { GOOGLE_FONTS_HREF } from '@/lib/fonts';
 import './globals.css';
-
-const GOOGLE_FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Aref+Ruqaa:wght@400;700&family=Blinker:wght@200;300;400;600;700&family=Cairo:wght@300;400;600;700&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Montserrat:wght@200;300;400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Sacramento&display=swap';
 
 function getBaseUrl(): string {
   if (process.env.NEXT_PUBLIC_SITE_URL) {

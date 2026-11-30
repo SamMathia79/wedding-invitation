@@ -11,6 +11,11 @@ import {
   Volume2,
   VolumeX
 } from 'lucide-react';
+import {
+  resolveArabicFont,
+  resolveBodyFont,
+  resolveEnglishFont
+} from '@/lib/fonts';
 import { Guest, WeddingSettings } from '@/lib/types';
 
 export type InviteLanguage = 'en' | 'ar';
@@ -20,25 +25,6 @@ interface InvitationClientProps {
   initialGuest: Guest | null;
   initialCode: string;
 }
-
-const EN_FONT_MAP: Record<string, string> = {
-  ptserif: 'var(--font-ptserif)',
-  cormorant: 'var(--font-cormorant)',
-  playfair: 'var(--font-playfair)',
-  cinzel: 'var(--font-cinzel)'
-};
-
-const AR_FONT_MAP: Record<string, string> = {
-  amiri: 'var(--font-amiri)',
-  notonaskh: 'var(--font-notonaskh)',
-  arefruqaa: 'var(--font-arefruqaa)',
-  cairo: 'var(--font-cairo)'
-};
-
-const BODY_FONT_MAP: Record<string, string> = {
-  montserrat: 'var(--font-montserrat)',
-  blinker: 'var(--font-blinker)'
-};
 
 const STORAGE_CODE_KEY = 'samer_rafca_rsvp_code';
 
@@ -251,15 +237,32 @@ export default function InvitationClient({
     return () => clearInterval(timer);
   }, [settings.weddingDateIso, settings.rsvpDeadlineIso]);
 
-  // Dynamic CMS CSS Variables (Sacramento + PT Serif + Montserrat)
+  // Dynamic CMS CSS Variables (Page Fonts + Dedicated Couple Name Controls)
   const cmsThemeStyle = useMemo(() => {
-    const accent = settings.accentColor || '#ffffff';
+    const accent = settings.accentColor || '#768968';
     return {
       '--gold': accent,
-      '--overlay-opacity': settings.overlayOpacity || '0.44',
-      '--font-en-serif': EN_FONT_MAP[settings.fontEN] || EN_FONT_MAP.ptserif,
-      '--font-ar-serif': AR_FONT_MAP[settings.fontAR] || AR_FONT_MAP.amiri,
-      '--font-sans': BODY_FONT_MAP[settings.fontBody] || BODY_FONT_MAP.montserrat
+      '--overlay-opacity': settings.overlayOpacity || '0.35',
+      '--font-en-serif': resolveEnglishFont(settings.fontEN, 'cormorant'),
+      '--font-ar-serif': resolveArabicFont(settings.fontAR, 'amiri'),
+      '--font-sans': resolveBodyFont(settings.fontBody),
+      '--font-names-en': resolveEnglishFont(
+        settings.namesFontEN || 'sacramento',
+        'sacramento'
+      ),
+      '--font-names-ar': resolveArabicFont(
+        settings.namesFontAR || 'arefruqaa',
+        'arefruqaa'
+      ),
+      '--names-scale-en': settings.namesScaleEN || '1',
+      '--names-scale-ar': settings.namesScaleAR || '1',
+      '--names-letter-spacing-en': `${settings.namesLetterSpacingEN || '0'}em`,
+      '--names-word-spacing': `${settings.namesWordSpacing || '0'}em`,
+      '--names-line-height': settings.namesLineHeight || '1.18',
+      '--names-margin-y': `${settings.namesMarginY || '0.2'}rem`,
+      '--names-align': settings.namesAlign || 'center',
+      '--names-weight': settings.namesWeight || '400',
+      '--names-color': settings.namesColor || '#ffffff'
     } as React.CSSProperties;
   }, [settings]);
 
@@ -497,11 +500,11 @@ export default function InvitationClient({
               : settings.guestTitleDefaultEN}
           </p>
 
-          <h1 className="welcome-couple-script">
+          <h1 className="couple-names-en">
             {settings.coupleNamesEN}
           </h1>
 
-          <p className="welcome-couple-ar crisp-shadow" dir="rtl">
+          <p className="couple-names-ar welcome-curtain-ar-sub" dir="rtl">
             {settings.coupleNamesAR}
           </p>
 
@@ -572,7 +575,7 @@ export default function InvitationClient({
                 </p>
               </div>
 
-              <h2 className="sacramento-script hero-couple-script">
+              <h2 className={isAr ? 'couple-names-ar' : 'couple-names-en'}>
                 {isAr ? settings.coupleNamesAR : settings.coupleNamesEN}
               </h2>
 
@@ -646,7 +649,7 @@ export default function InvitationClient({
                 {isAr ? settings.guestBodyAR : settings.guestBodyEN}
               </p>
 
-              <h3 className="sacramento-script slide2-couple-script">
+              <h3 className={isAr ? 'couple-names-ar' : 'couple-names-en'}>
                 {isAr ? settings.coupleNamesAR : settings.coupleNamesEN}
               </h3>
             </div>
