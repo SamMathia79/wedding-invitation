@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
   Check,
   ChevronDown,
@@ -1037,10 +1036,6 @@ export default function InvitationClient({
 
               <footer className="inline-footer" dir="ltr">
                 <span>{settings.coupleNamesEN}</span>
-                <span>•</span>
-                <Link href="/admin" className="admin-link">
-                  CMS
-                </Link>
               </footer>
             </div>
           </div>
