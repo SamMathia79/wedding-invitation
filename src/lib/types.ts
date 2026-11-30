@@ -50,7 +50,9 @@ export interface WeddingSettings {
   namesWordSpacing: string; // em value e.g. '-0.08' .. '0.60'
   namesLineHeight: string; // '0.85' .. '2.10'
   namesMarginY: string; // rem value e.g. '0.2'
-  namesAlign: string; // 'left' | 'center' | 'right'
+  namesAlign: string; // legacy fallback 'left' | 'center' | 'right' | 'justify'
+  namesAlignEN: string; // 'left' | 'center' | 'right' | 'justify'
+  namesAlignAR: string; // 'left' | 'center' | 'right' | 'justify'
   namesWeight: string; // '400' | '600' | '700'
   namesColor: string; // hex e.g. '#ffffff'
 
@@ -151,6 +153,8 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   namesLineHeight: '1.18',
   namesMarginY: '0.2',
   namesAlign: 'center',
+  namesAlignEN: 'center',
+  namesAlignAR: 'center',
   namesWeight: '400',
   namesColor: '#ffffff',
 

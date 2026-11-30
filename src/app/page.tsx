@@ -18,8 +18,12 @@ export async function generateMetadata({
     code ? getGuestByCode(code) : Promise.resolve(null)
   ]);
 
-  const coupleEN = settings.coupleNamesEN || 'Samer & Rafca';
-  const coupleAR = settings.coupleNamesAR || 'سامر ورفقا';
+  const coupleEN = (settings.coupleNamesEN || 'Samer & Rafca')
+    .replace(/\s*\n+\s*/g, ' ')
+    .trim();
+  const coupleAR = (settings.coupleNamesAR || 'سامر ورفقا')
+    .replace(/\s*\n+\s*/g, ' ')
+    .trim();
 
   const title = guest
     ? `Invitation for ${guest.nameEN} — ${coupleEN} | دعوة خاصة لـ ${guest.nameAR}`

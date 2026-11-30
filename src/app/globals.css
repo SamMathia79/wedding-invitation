@@ -206,7 +206,8 @@ body {
   letter-spacing: var(--names-letter-spacing-en, 0em);
   word-spacing: var(--names-word-spacing, 0em);
   line-height: var(--names-line-height, 1.18);
-  text-align: var(--names-align, center);
+  text-align: var(--names-align-en, center);
+  text-align-last: var(--names-align-last-en, auto);
   margin-top: var(--names-margin-y, 0.2rem);
   margin-bottom: var(--names-margin-y, 0.2rem);
   color: var(--names-color, #ffffff);
@@ -222,7 +223,8 @@ body {
   letter-spacing: 0;
   word-spacing: var(--names-word-spacing, 0em);
   line-height: var(--names-line-height, 1.32);
-  text-align: var(--names-align, center);
+  text-align: var(--names-align-ar, center);
+  text-align-last: var(--names-align-last-ar, auto);
   margin-top: var(--names-margin-y, 0.2rem);
   margin-bottom: var(--names-margin-y, 0.2rem);
   color: var(--names-color, #ffffff);
@@ -276,6 +278,7 @@ body {
   line-height: 1.35;
   padding: 0.35rem 0;
   word-break: break-word;
+  white-space: pre-line;
 }
 
 .font-specimen-actions {
@@ -586,6 +589,7 @@ body {
   align-items: center;
   gap: clamp(1.6rem, 4vh, 2.5rem);
   max-width: 620px;
+  width: 100%;
 }
 
 .verse-block {
@@ -1266,15 +1270,7 @@ body {
   display: flex;
   gap: 0.75rem;
   align-items: center;
-}
-
-.admin-link {
-  color: rgba(255, 255, 255, 0.75);
-  text-decoration: none;
-}
-
-.admin-link:hover {
-  text-decoration: underline;
+  justify-content: center;
 }
 
 /* ==========================================

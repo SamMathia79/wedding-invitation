@@ -240,6 +240,8 @@ export default function InvitationClient({
   // Dynamic CMS CSS Variables (Page Fonts + Dedicated Couple Name Controls)
   const cmsThemeStyle = useMemo(() => {
     const accent = settings.accentColor || '#768968';
+    const alignEN = settings.namesAlignEN || settings.namesAlign || 'center';
+    const alignAR = settings.namesAlignAR || settings.namesAlign || 'center';
     return {
       '--gold': accent,
       '--overlay-opacity': settings.overlayOpacity || '0.35',
@@ -261,6 +263,10 @@ export default function InvitationClient({
       '--names-line-height': settings.namesLineHeight || '1.18',
       '--names-margin-y': `${settings.namesMarginY || '0.2'}rem`,
       '--names-align': settings.namesAlign || 'center',
+      '--names-align-en': alignEN,
+      '--names-align-last-en': alignEN === 'justify' ? 'justify' : 'auto',
+      '--names-align-ar': alignAR,
+      '--names-align-last-ar': alignAR === 'justify' ? 'justify' : 'auto',
       '--names-weight': settings.namesWeight || '400',
       '--names-color': settings.namesColor || '#ffffff'
     } as React.CSSProperties;
@@ -1038,7 +1044,7 @@ export default function InvitationClient({
               )}
 
               <footer className="inline-footer" dir="ltr">
-                <span>{settings.coupleNamesEN}</span>
+                <span>{settings.coupleNamesEN.replace(/\s*\n+\s*/g, ' ')}</span>
               </footer>
             </div>
           </div>

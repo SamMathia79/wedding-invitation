@@ -380,13 +380,15 @@ export default function AdminClient({
 
   const buildWhatsAppShareUrl = (guest?: Guest) => {
     const inviteUrl = guest ? buildInviteUrl(guest.code) : buildInviteUrl();
+    const cleanEN = settings.coupleNamesEN.replace(/\s*\n+\s*/g, ' ').trim();
+    const cleanAR = settings.coupleNamesAR.replace(/\s*\n+\s*/g, ' ').trim();
     const message = guest
       ? [
-          `💍 *${settings.coupleNamesEN} — Wedding Invitation*`,
+          `💍 *${cleanEN} — Wedding Invitation*`,
           `Dear *${guest.nameEN}*,`,
           `We joyfully invite you to celebrate our wedding on *${settings.weddingDateEN}* at *${settings.venueNameEN}*.`,
           ``,
-          `✨ *دعوة زفاف ${settings.coupleNamesAR}*`,
+          `✨ *دعوة زفاف ${cleanAR}*`,
           `عزيزنا *${guest.nameAR}*،`,
           `يسرّنا دعوتكم لمشاركتنا فرحة زفافنا يوم *${settings.weddingDateAR}* في *${settings.venueNameAR}*.`,
           ``,
@@ -394,10 +396,10 @@ export default function AdminClient({
           inviteUrl
         ].join('\n')
       : [
-          `💍 *${settings.coupleNamesEN} — Wedding Invitation*`,
+          `💍 *${cleanEN} — Wedding Invitation*`,
           `We joyfully invite you to celebrate our wedding on *${settings.weddingDateEN}* at *${settings.venueNameEN}*.`,
           ``,
-          `✨ *دعوة زفاف ${settings.coupleNamesAR}*`,
+          `✨ *دعوة زفاف ${cleanAR}*`,
           `يسرّنا دعوتكم لمشاركتنا فرحة زفافنا يوم *${settings.weddingDateAR}* في *${settings.venueNameAR}*.`,
           ``,
           `🔗 Open invitation & confirm attendance before *${settings.rsvpDeadlineEN}*:`,
@@ -431,7 +433,10 @@ export default function AdminClient({
     );
 
     const summaryRows = [
-      [`${settings.coupleNamesEN} Wedding — RSVP Statistics`, ''],
+      [
+        `${settings.coupleNamesEN.replace(/\s*\n+\s*/g, ' ').trim()} Wedding — RSVP Statistics`,
+        ''
+      ],
       ['Generated On', new Date().toLocaleString()],
       ['RSVP Edit Deadline', settings.rsvpDeadlineEN],
       ['Location', `${settings.venueNameEN} (${settings.locationMapUrl})`],
@@ -1186,6 +1191,8 @@ export default function AdminClient({
                         namesLineHeight: DEFAULT_SETTINGS.namesLineHeight,
                         namesMarginY: DEFAULT_SETTINGS.namesMarginY,
                         namesAlign: DEFAULT_SETTINGS.namesAlign,
+                        namesAlignEN: DEFAULT_SETTINGS.namesAlignEN,
+                        namesAlignAR: DEFAULT_SETTINGS.namesAlignAR,
                         namesWeight: DEFAULT_SETTINGS.namesWeight,
                         namesColor: DEFAULT_SETTINGS.namesColor
                       }))
@@ -1266,24 +1273,52 @@ export default function AdminClient({
                 </div>
 
                 <div className="form-group">
-                  <label>Names Horizontal Alignment</label>
+                  <label>English Couple Names Alignment &amp; Justify</label>
                   <div className="align-toggle-group">
-                    {(['left', 'center', 'right'] as const).map((al) => (
+                    {(['left', 'center', 'right', 'justify'] as const).map((al) => (
                       <button
                         key={al}
                         type="button"
                         className={`align-toggle-btn ${
-                          (settings.namesAlign || 'center') === al
+                          (settings.namesAlignEN || settings.namesAlign || 'center') === al
                             ? 'active'
                             : ''
                         }`}
-                        onClick={() => updateField('namesAlign', al)}
+                        onClick={() => updateField('namesAlignEN', al)}
                       >
                         {al === 'left'
                           ? 'Left'
                           : al === 'center'
                             ? 'Center'
-                            : 'Right'}
+                            : al === 'right'
+                              ? 'Right'
+                              : 'Justify'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Arabic Couple Names Alignment &amp; Justify (محاذاة الأسماء)</label>
+                  <div className="align-toggle-group">
+                    {(['right', 'center', 'left', 'justify'] as const).map((al) => (
+                      <button
+                        key={al}
+                        type="button"
+                        className={`align-toggle-btn ${
+                          (settings.namesAlignAR || settings.namesAlign || 'center') === al
+                            ? 'active'
+                            : ''
+                        }`}
+                        onClick={() => updateField('namesAlignAR', al)}
+                      >
+                        {al === 'right'
+                          ? 'Right'
+                          : al === 'center'
+                            ? 'Center'
+                            : al === 'left'
+                              ? 'Left'
+                              : 'Justify'}
                       </button>
                     ))}
                   </div>
@@ -1460,10 +1495,14 @@ export default function AdminClient({
                     letterSpacing: `${settings.namesLetterSpacingEN || 0}em`,
                     wordSpacing: `${settings.namesWordSpacing || 0}em`,
                     lineHeight: Number(settings.namesLineHeight || 1.18),
-                    textAlign: (settings.namesAlign || 'center') as
-                      | 'left'
-                      | 'center'
-                      | 'right',
+                    textAlign: (settings.namesAlignEN ||
+                      settings.namesAlign ||
+                      'center') as 'left' | 'center' | 'right' | 'justify',
+                    textAlignLast:
+                      (settings.namesAlignEN || settings.namesAlign || 'center') ===
+                      'justify'
+                        ? 'justify'
+                        : 'auto',
                     marginTop: `${settings.namesMarginY || 0.2}rem`,
                     marginBottom: `${settings.namesMarginY || 0.2}rem`,
                     color: settings.namesColor || '#ffffff',
@@ -1486,10 +1525,14 @@ export default function AdminClient({
                     fontWeight: Number(settings.namesWeight || 400),
                     wordSpacing: `${settings.namesWordSpacing || 0}em`,
                     lineHeight: Number(settings.namesLineHeight || 1.3),
-                    textAlign: (settings.namesAlign || 'center') as
-                      | 'left'
-                      | 'center'
-                      | 'right',
+                    textAlign: (settings.namesAlignAR ||
+                      settings.namesAlign ||
+                      'center') as 'left' | 'center' | 'right' | 'justify',
+                    textAlignLast:
+                      (settings.namesAlignAR || settings.namesAlign || 'center') ===
+                      'justify'
+                        ? 'justify'
+                        : 'auto',
                     marginTop: `${settings.namesMarginY || 0.2}rem`,
                     marginBottom: `${settings.namesMarginY || 0.2}rem`,
                     color: settings.namesColor || '#ffffff',
@@ -1899,8 +1942,226 @@ export default function AdminClient({
 
             {/* 1. Couple, Dates & RSVP Options */}
             <h4 style={{ color: 'var(--gold-dark)', marginTop: '0.5rem' }}>
-              1. Couple Names, Dates &amp; Attendance Limit
+              1. Couple Names (Multi-Line, Alignment, Justify &amp; Fonts), Dates &amp; Attendance Limit
             </h4>
+
+            {/* Dedicated Couple Names Multi-Line + Align/Justify + Font Dropdown Studio */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gap: '1.1rem',
+                padding: '1.15rem',
+                borderRadius: '14px',
+                border: '1px solid #e4dccb',
+                background: '#fcfaf6',
+                marginTop: '0.75rem',
+                marginBottom: '1.25rem'
+              }}
+            >
+              {/* English Couple Names */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div className="form-group">
+                  <label>
+                    Couple Names (EN) — Press Enter for New Line
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={settings.coupleNamesEN}
+                    onChange={(e) => updateField('coupleNamesEN', e.target.value)}
+                    placeholder={'Samer Mathia\n&\nRafca Chalach'}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Align &amp; Justify (Couple Names EN Only)</label>
+                  <div className="align-toggle-group">
+                    {(['left', 'center', 'right', 'justify'] as const).map((al) => (
+                      <button
+                        key={al}
+                        type="button"
+                        className={`align-toggle-btn ${
+                          (settings.namesAlignEN || settings.namesAlign || 'center') === al
+                            ? 'active'
+                            : ''
+                        }`}
+                        onClick={() => updateField('namesAlignEN', al)}
+                      >
+                        {al === 'left'
+                          ? 'Left'
+                          : al === 'center'
+                            ? 'Center'
+                            : al === 'right'
+                              ? 'Right'
+                              : 'Justify'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>English Couple Names Font ({ENGLISH_FONTS.length} Fonts)</label>
+                  <select
+                    value={settings.namesFontEN || 'sacramento'}
+                    onChange={(e) => updateField('namesFontEN', e.target.value)}
+                  >
+                    {ENGLISH_FONTS.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        style={{ fontFamily: f.family }}
+                      >
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Arabic Couple Names */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div className="form-group">
+                  <label>
+                    أسماء العروسين (AR) — اضغط Enter لسطر جديد
+                  </label>
+                  <textarea
+                    rows={3}
+                    dir="rtl"
+                    value={settings.coupleNamesAR}
+                    onChange={(e) => updateField('coupleNamesAR', e.target.value)}
+                    placeholder={'سامر ماتيا\nو\nرفقا شلش'}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Align &amp; Justify — محاذاة الأسماء (AR Only)</label>
+                  <div className="align-toggle-group">
+                    {(['right', 'center', 'left', 'justify'] as const).map((al) => (
+                      <button
+                        key={al}
+                        type="button"
+                        className={`align-toggle-btn ${
+                          (settings.namesAlignAR || settings.namesAlign || 'center') === al
+                            ? 'active'
+                            : ''
+                        }`}
+                        onClick={() => updateField('namesAlignAR', al)}
+                      >
+                        {al === 'right'
+                          ? 'Right'
+                          : al === 'center'
+                            ? 'Center'
+                            : al === 'left'
+                              ? 'Left'
+                              : 'Justify'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Arabic Couple Names Font — الخط العربي ({ARABIC_FONTS.length} Fonts)</label>
+                  <select
+                    value={settings.namesFontAR || 'arefruqaa'}
+                    onChange={(e) => updateField('namesFontAR', e.target.value)}
+                  >
+                    {ARABIC_FONTS.map((f) => (
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        style={{ fontFamily: f.family }}
+                      >
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Instant Live Couple Names Preview inside Text Tab */}
+              <div
+                style={{
+                  gridColumn: '1 / -1',
+                  borderRadius: '12px',
+                  padding: '1.4rem 1.6rem',
+                  backgroundImage: `linear-gradient(rgba(16,14,12,0.52), rgba(16,14,12,0.58)), url('${
+                    settings.bgHero || '/assets/bg-hero.jpg'
+                  }')`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center'
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '0.7rem',
+                    letterSpacing: '0.14em',
+                    textTransform: 'uppercase',
+                    color: 'rgba(255,255,255,0.72)',
+                    marginBottom: '0.65rem'
+                  }}
+                >
+                  Live Couple Names Preview (Line Breaks + Alignment / Justify)
+                </div>
+
+                <div
+                  style={{
+                    width: '100%',
+                    fontFamily: resolveEnglishFont(
+                      settings.namesFontEN || 'sacramento',
+                      'sacramento'
+                    ),
+                    fontSize: `calc(2.35rem * ${settings.namesScaleEN || 1})`,
+                    fontWeight: Number(settings.namesWeight || 400),
+                    letterSpacing: `${settings.namesLetterSpacingEN || 0}em`,
+                    wordSpacing: `${settings.namesWordSpacing || 0}em`,
+                    lineHeight: Number(settings.namesLineHeight || 1.18),
+                    textAlign: (settings.namesAlignEN ||
+                      settings.namesAlign ||
+                      'center') as 'left' | 'center' | 'right' | 'justify',
+                    textAlignLast:
+                      (settings.namesAlignEN || settings.namesAlign || 'center') ===
+                      'justify'
+                        ? 'justify'
+                        : 'auto',
+                    color: settings.namesColor || '#ffffff',
+                    whiteSpace: 'pre-line',
+                    textShadow: '0 3px 14px rgba(0,0,0,0.65)'
+                  }}
+                >
+                  {settings.coupleNamesEN}
+                </div>
+
+                <div
+                  dir="rtl"
+                  style={{
+                    width: '100%',
+                    marginTop: '0.5rem',
+                    fontFamily: resolveArabicFont(
+                      settings.namesFontAR || 'arefruqaa',
+                      'arefruqaa'
+                    ),
+                    fontSize: `calc(1.85rem * ${settings.namesScaleAR || 1})`,
+                    fontWeight: Number(settings.namesWeight || 400),
+                    wordSpacing: `${settings.namesWordSpacing || 0}em`,
+                    lineHeight: Number(settings.namesLineHeight || 1.3),
+                    textAlign: (settings.namesAlignAR ||
+                      settings.namesAlign ||
+                      'center') as 'left' | 'center' | 'right' | 'justify',
+                    textAlignLast:
+                      (settings.namesAlignAR || settings.namesAlign || 'center') ===
+                      'justify'
+                        ? 'justify'
+                        : 'auto',
+                    color: settings.namesColor || '#ffffff',
+                    whiteSpace: 'pre-line',
+                    textShadow: '0 3px 14px rgba(0,0,0,0.65)'
+                  }}
+                >
+                  {settings.coupleNamesAR}
+                </div>
+              </div>
+            </div>
+
             <div className="settings-grid">
               <div className="form-group">
                 <label>Crest Monogram</label>
@@ -1908,23 +2169,6 @@ export default function AdminClient({
                   type="text"
                   value={settings.monogram}
                   onChange={(e) => updateField('monogram', e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label>Couple Names (EN)</label>
-                <input
-                  type="text"
-                  value={settings.coupleNamesEN}
-                  onChange={(e) => updateField('coupleNamesEN', e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label>أسماء العروسين (AR)</label>
-                <input
-                  type="text"
-                  dir="rtl"
-                  value={settings.coupleNamesAR}
-                  onChange={(e) => updateField('coupleNamesAR', e.target.value)}
                 />
               </div>
               <div className="form-group">
