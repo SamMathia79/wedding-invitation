@@ -223,7 +223,8 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   whishTextAR:
     'حُضُورُكُمْ وَمَحَبَّتُكُمْ يَوْمَ زَفَافِنَا هُمَا أَثْمَنُ هَدِيَّةٍ عَلَى الإِطْلاقِ. وَلِمَنْ يَرْغَبُ، تَتَوَفَّرُ لائِحَةُ الهَدَايَا عَبْرَ حِسَابِ WHISH MONEY:',
   whishNumber: '20938930-03',
-  whishLink: 'https://www.whish.money/whish-app'
+  whishLink:
+    'https://whish.page.link/?link=https%3A%2F%2Fwhish.money&apn=money.whish.android&ibi=money.whish.iphone&isi=1284243483&efr=1'
 };
 
 export const SAMPLE_GUESTS: Guest[] = [

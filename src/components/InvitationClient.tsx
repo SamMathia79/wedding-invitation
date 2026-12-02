@@ -316,10 +316,30 @@ export default function InvitationClient({
     }
   };
 
-  const effectiveWhishHref =
-    settings.whishLink?.trim() || 'https://www.whish.money/whish-app';
+  const WHISH_DYNAMIC_APP_LINK =
+    'https://whish.page.link/?link=https%3A%2F%2Fwhish.money&apn=money.whish.android&ibi=money.whish.iphone&isi=1284243483&efr=1';
 
-  const handleOpenWhishApp = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const [isMobileDevice, setIsMobileDevice] = useState(false);
+
+  useEffect(() => {
+    const ua = navigator.userAgent || '';
+    const mobile =
+      /android|iPad|iPhone|iPod/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    setIsMobileDevice(mobile);
+  }, []);
+
+  const effectiveWhishHref = useMemo(() => {
+    const custom = (settings.whishLink || '').trim();
+    if (!custom) return WHISH_DYNAMIC_APP_LINK;
+    const isGenericMarketingUrl =
+      /^https?:\/\/(www\.)?whish\.money\/?(whish-app|download)?\/?$/i.test(
+        custom
+      );
+    return isGenericMarketingUrl ? WHISH_DYNAMIC_APP_LINK : custom;
+  }, [settings.whishLink]);
+
+  const handleOpenWhishApp = () => {
     const accountId = settings.whishNumber.trim();
     if (accountId && navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(accountId).catch(() => {});
@@ -328,38 +348,8 @@ export default function InvitationClient({
       setTimeout(() => setCopiedWhish(false), 4000);
       setTimeout(() => setWhishLaunchHint(false), 6500);
     }
-
-    const customLink = (settings.whishLink || '').trim();
-    const isSignedPaymentLink =
-      /whish\.money\/app\/pay\/.+/i.test(customLink) ||
-      /pay\.whish\.money\/.+/i.test(customLink);
-
-    if (isSignedPaymentLink) {
-      // Genuine Whish Pay / Universal Link token — let OS handle directly
-      return;
-    }
-
-    const ua =
-      navigator.userAgent ||
-      (navigator as unknown as { vendor?: string }).vendor ||
-      '';
-    const isAndroid = /android/i.test(ua);
-    const isIOS =
-      /iPad|iPhone|iPod/i.test(ua) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-    if (isAndroid) {
-      e.preventDefault();
-      window.location.href =
-        'intent://whish.money/#Intent;scheme=https;package=money.whish.android;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dmoney.whish.android;end';
-      return;
-    }
-
-    if (isIOS) {
-      e.preventDefault();
-      window.location.href =
-        'https://apps.apple.com/lb/app/whish-money/id1284243483';
-    }
+    // Allow un-cancelled native <a> navigation to whish.page.link so Android App Links
+    // (money.whish.android) and iOS Universal Links (money.whish.iphone) open the installed app directly.
   };
 
   const totalAttendingSeats = plusCount + 1;
@@ -848,7 +838,7 @@ export default function InvitationClient({
                   <a
                     href={effectiveWhishHref}
                     onClick={handleOpenWhishApp}
-                    target="_blank"
+                    target={isMobileDevice ? undefined : '_blank'}
                     rel="noopener noreferrer"
                     className="whish-app-icon-btn"
                     title="Open Whish Money App"
@@ -890,7 +880,7 @@ export default function InvitationClient({
                     <a
                       href={effectiveWhishHref}
                       onClick={handleOpenWhishApp}
-                      target="_blank"
+                      target={isMobileDevice ? undefined : '_blank'}
                       rel="noopener noreferrer"
                       className="frame-location-link"
                       style={{ padding: '9px 22px', fontSize: '0.88rem' }}

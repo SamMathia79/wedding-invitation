@@ -2561,12 +2561,12 @@ export default function AdminClient({
                 />
               </div>
               <div className="form-group">
-                <label>Whish App / Payment Link</label>
+                <label>Whish App / Payment Deep Link</label>
                 <input
                   type="url"
                   value={settings.whishLink}
                   onChange={(e) => updateField('whishLink', e.target.value)}
-                  placeholder="https://www.whish.money/whish-app"
+                  placeholder="https://whish.page.link/?link=https%3A%2F%2Fwhish.money&apn=money.whish.android&ibi=money.whish.iphone&isi=1284243483&efr=1"
                 />
               </div>
               <div className="form-group">
