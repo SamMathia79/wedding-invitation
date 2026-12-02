@@ -222,8 +222,8 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
     'YOUR WARM WISHES AND COMPANY ON OUR WEDDING DAY IS THE MOST PRECIOUS GIFT OF ALL. HOWEVER, IF YOU WISH, A WEDDING REGISTRY IS SET AT WHISH MONEY ACCOUNT',
   whishTextAR:
     'حُضُورُكُمْ وَمَحَبَّتُكُمْ يَوْمَ زَفَافِنَا هُمَا أَثْمَنُ هَدِيَّةٍ عَلَى الإِطْلاقِ. وَلِمَنْ يَرْغَبُ، تَتَوَفَّرُ لائِحَةُ الهَدَايَا عَبْرَ حِسَابِ WHISH MONEY:',
-  whishNumber: '+961 70 123 456',
-  whishLink: 'https://whish.money'
+  whishNumber: '20938930-03',
+  whishLink: 'https://www.whish.money/whish-app'
 };
 
 export const SAMPLE_GUESTS: Guest[] = [

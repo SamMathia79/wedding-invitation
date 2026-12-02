@@ -97,6 +97,7 @@ export default function InvitationClient({
   } | null>(null);
 
   const [copiedWhish, setCopiedWhish] = useState(false);
+  const [whishLaunchHint, setWhishLaunchHint] = useState(false);
 
   const isAr = lang === 'ar';
   const dir = isAr ? 'rtl' : 'ltr';
@@ -309,9 +310,55 @@ export default function InvitationClient({
     try {
       await navigator.clipboard.writeText(settings.whishNumber.trim());
       setCopiedWhish(true);
-      setTimeout(() => setCopiedWhish(false), 2500);
+      setTimeout(() => setCopiedWhish(false), 2800);
     } catch {
       // Ignore clipboard failure
+    }
+  };
+
+  const effectiveWhishHref =
+    settings.whishLink?.trim() || 'https://www.whish.money/whish-app';
+
+  const handleOpenWhishApp = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const accountId = settings.whishNumber.trim();
+    if (accountId && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(accountId).catch(() => {});
+      setCopiedWhish(true);
+      setWhishLaunchHint(true);
+      setTimeout(() => setCopiedWhish(false), 4000);
+      setTimeout(() => setWhishLaunchHint(false), 6500);
+    }
+
+    const customLink = (settings.whishLink || '').trim();
+    const isSignedPaymentLink =
+      /whish\.money\/app\/pay\/.+/i.test(customLink) ||
+      /pay\.whish\.money\/.+/i.test(customLink);
+
+    if (isSignedPaymentLink) {
+      // Genuine Whish Pay / Universal Link token — let OS handle directly
+      return;
+    }
+
+    const ua =
+      navigator.userAgent ||
+      (navigator as unknown as { vendor?: string }).vendor ||
+      '';
+    const isAndroid = /android/i.test(ua);
+    const isIOS =
+      /iPad|iPhone|iPod/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    if (isAndroid) {
+      e.preventDefault();
+      window.location.href =
+        'intent://whish.money/#Intent;scheme=https;package=money.whish.android;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dmoney.whish.android;end';
+      return;
+    }
+
+    if (isIOS) {
+      e.preventDefault();
+      window.location.href =
+        'https://apps.apple.com/lb/app/whish-money/id1284243483';
     }
   };
 
@@ -783,29 +830,42 @@ export default function InvitationClient({
                 </p>
 
                 <div className="whish-showcase">
-                  <div className="whish-number-pill" dir="ltr">
-                    {settings.whishNumber}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyWhish}
+                    className="whish-number-pill"
+                    dir="ltr"
+                    title={
+                      isAr
+                        ? 'اضغط لنسخ رقم حساب الزفاف'
+                        : 'Click to copy Wedding Account ID'
+                    }
+                  >
+                    <span>{settings.whishNumber}</span>
+                    {copiedWhish ? <Check size={15} /> : <Copy size={14} />}
+                  </button>
 
-                  {settings.whishLink ? (
-                    <a
-                      href={settings.whishLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="whish-app-icon-btn"
-                      title="Open Whish Money"
-                    >
-                      W
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleCopyWhish}
-                      className="whish-app-icon-btn"
-                      title="Copy Whish Number"
-                    >
-                      W
-                    </button>
+                  <a
+                    href={effectiveWhishHref}
+                    onClick={handleOpenWhishApp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="whish-app-icon-btn"
+                    title="Open Whish Money App"
+                    aria-label="Open Whish Money App"
+                  >
+                    <img
+                      src="/assets/whish-logo.jpg"
+                      alt="Whish Money"
+                      className="whish-app-logo-img"
+                    />
+                  </a>
+                  {whishLaunchHint && (
+                    <p className="whish-launch-hint crisp-shadow">
+                      {isAr
+                        ? `تم نسخ الحساب ${settings.whishNumber} ✓ — الصقه في تطبيق Whish`
+                        : `Account ${settings.whishNumber} copied ✓ — Paste in Whish → Wedding Gift`}
+                    </p>
                   )}
 
                   <div className="whish-mini-actions">
@@ -827,18 +887,17 @@ export default function InvitationClient({
                       </span>
                     </button>
 
-                    {settings.whishLink && (
-                      <a
-                        href={settings.whishLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="frame-location-link"
-                        style={{ padding: '9px 22px', fontSize: '0.88rem' }}
-                      >
-                        <span>{isAr ? 'فتح تطبيق Whish' : 'Open Whish'}</span>
-                        <ExternalLink size={14} />
-                      </a>
-                    )}
+                    <a
+                      href={effectiveWhishHref}
+                      onClick={handleOpenWhishApp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="frame-location-link"
+                      style={{ padding: '9px 22px', fontSize: '0.88rem' }}
+                    >
+                      <span>{isAr ? 'فتح تطبيق Whish' : 'Open Whish App'}</span>
+                      <ExternalLink size={14} />
+                    </a>
                   </div>
                 </div>
               </div>

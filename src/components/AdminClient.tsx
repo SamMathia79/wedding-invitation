@@ -2552,21 +2552,21 @@ export default function AdminClient({
                 </select>
               </div>
               <div className="form-group">
-                <label>Whish Account Number</label>
+                <label>Whish Wedding Account ID</label>
                 <input
                   type="text"
                   value={settings.whishNumber}
                   onChange={(e) => updateField('whishNumber', e.target.value)}
-                  placeholder="+961 70 123 456"
+                  placeholder="20938930-03"
                 />
               </div>
               <div className="form-group">
-                <label>Whish Payment Link</label>
+                <label>Whish App / Payment Link</label>
                 <input
                   type="url"
                   value={settings.whishLink}
                   onChange={(e) => updateField('whishLink', e.target.value)}
-                  placeholder="https://whish.money/..."
+                  placeholder="https://www.whish.money/whish-app"
                 />
               </div>
               <div className="form-group">
