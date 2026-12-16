@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { submitRsvp } from '@/lib/db';
-import { appendRsvpToGoogleSheet } from '@/lib/googleSheets';
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,6 +14,7 @@ export async function POST(req: NextRequest) {
     const result = await submitRsvp({
       code,
       guestName,
+      phone,
       status,
       attendingSeats,
       message
@@ -25,23 +25,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(result, { status: statusCode });
     }
 
-    // Step 4: Append RSVP row directly to Google Sheets ('Website RSVPs' tab) when configured
-    const sheetSynced = await appendRsvpToGoogleSheet({
-      timestamp: result.guest.updatedAt || new Date().toISOString(),
-      guestName: result.guest.nameEN,
-      attendance: result.guest.status,
-      partySize: result.guest.attendingSeats,
-      phone,
-      notes: result.guest.message,
-      code: result.guest.code
-    });
-
     return NextResponse.json({
       ok: true,
       status: result.guest.status,
       attendingSeats: result.guest.attendingSeats,
       guest: result.guest,
-      sheetSynced
+      sheetSynced: result.sheetSynced
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Server error';

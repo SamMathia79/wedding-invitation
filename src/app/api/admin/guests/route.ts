@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/auth';
-import { deleteGuest, upsertGuest } from '@/lib/db';
+import { deleteGuest, listGuests, upsertGuest } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   if (!(await isAdminAuthenticated())) {
@@ -21,13 +21,14 @@ export async function POST(req: NextRequest) {
       code: String(g.code),
       nameEN: String(g.nameEN),
       nameAR: String(g.nameAR),
-      maxSeats: Number(g.maxSeats) || 2,
+      maxSeats: Number(g.maxSeats) || 5,
       status: g.status,
       attendingSeats: g.attendingSeats,
       message: g.message
     });
 
-    return NextResponse.json({ ok: true, guest: saved });
+    const guests = await listGuests();
+    return NextResponse.json({ ok: true, guest: saved, guests });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to save guest';
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
@@ -45,5 +46,6 @@ export async function DELETE(req: NextRequest) {
   }
 
   await deleteGuest(code);
-  return NextResponse.json({ ok: true });
+  const guests = await listGuests();
+  return NextResponse.json({ ok: true, guests });
 }

@@ -3,12 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Step 2 — Recover all existing files from Vercel Blob (samer-rafca-media)
+ * Step 2 — Recover all existing files & old Wedding DB from Vercel Blob (samer-rafca-media)
  *
  * Usage (once the 30-day Hobby suspension resets or after unlocking on Pro):
  *   node scripts/export-blobs.mjs
  *
- * Automatically reads BLOB_READ_WRITE_TOKEN from process.env or .env.local.
+ * Automatically reads BLOB_READ_WRITE_TOKEN from process.env or .env.local,
+ * downloads all media + JSON DB snapshots into ./recovered-blobs/, and saves
+ * the newest database snapshot as ./recovered-blobs/LATEST-WEDDING-DB.json
+ * ready to upload via /admin -> "Import Old DB (.xlsx / .json)".
  */
 function loadToken() {
   if (process.env.BLOB_READ_WRITE_TOKEN) {
@@ -18,7 +21,9 @@ function loadToken() {
   if (fs.existsSync(envLocalPath)) {
     const lines = fs.readFileSync(envLocalPath, 'utf8').split(/\r?\n/);
     for (const line of lines) {
-      const match = line.match(/^BLOB_READ_WRITE_TOKEN\s*=\s*["']?([^"']+)["']?$/);
+      const match = line.match(
+        /^BLOB_READ_WRITE_TOKEN\s*=\s*["']?([^"']+)["']?$/
+      );
       if (match) return match[1].trim();
     }
   }
@@ -40,6 +45,7 @@ async function main() {
   let cursor;
   let downloaded = 0;
   let skipped = 0;
+  const stateJsonBlobs = [];
 
   try {
     do {
@@ -51,6 +57,10 @@ async function main() {
 
       for (const blob of blobs) {
         const dest = path.join(outDir, blob.pathname);
+        if (/wedding-db-.*\/state.*\.json$/i.test(blob.pathname)) {
+          stateJsonBlobs.push({ ...blob, localPath: dest });
+        }
+
         if (fs.existsSync(dest) && fs.statSync(dest).size === blob.size) {
           skipped++;
           console.log(`Skipped (already downloaded): ${blob.pathname}`);
@@ -77,10 +87,34 @@ async function main() {
     console.log(
       `\nDone! Downloaded ${downloaded} file(s), skipped ${skipped} existing file(s) into: ${outDir}`
     );
+
+    if (stateJsonBlobs.length > 0) {
+      stateJsonBlobs.sort(
+        (a, b) =>
+          new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+      );
+      const newest = stateJsonBlobs[0];
+      const latestOut = path.join(outDir, 'LATEST-WEDDING-DB.json');
+      fs.copyFileSync(newest.localPath, latestOut);
+      try {
+        const parsed = JSON.parse(fs.readFileSync(latestOut, 'utf8'));
+        const guestCount = Array.isArray(parsed.guests)
+          ? parsed.guests.length
+          : 0;
+        console.log(
+          `\nExtracted latest old DB snapshot (${guestCount} guest entries) -> ${latestOut}`
+        );
+        console.log(
+          'To import into your new DB: open /admin and click "Import Old DB (.xlsx / .json)", then select LATEST-WEDDING-DB.json!'
+        );
+      } catch {
+        console.log(`\nSaved latest DB snapshot -> ${latestOut}`);
+      }
+    }
   } catch (err) {
     console.error('\nBlob export stopped:', err?.message || err);
     console.error(
-      'Note: If the store is still suspended on Vercel Hobby, wait for the 30-day rolling reset date shown under Vercel -> Storage -> samer-rafca-media (or unlock via Pro) and re-run: node scripts/export-blobs.mjs'
+      'Note: Your samer-rafca-media store is currently in Vercel Hobby suspended state (~36.3 MB / 34 files). Once the 30-day rolling reset clears (or after unlocking via Pro), re-run: node scripts/export-blobs.mjs'
     );
     process.exit(1);
   }

@@ -104,6 +104,7 @@ export default function AdminClient({
   const [cmsNotice, setCmsNotice] = useState<string>('');
   const [cmsError, setCmsError] = useState<string>('');
   const [savingSettings, setSavingSettings] = useState(false);
+  const [importingDb, setImportingDb] = useState(false);
 
   // Add/Edit Guest form state
   const [gCode, setGCode] = useState('');
@@ -341,7 +342,11 @@ export default function AdminClient({
         setGNameAR('');
         setGSeats(5);
         setEditingExisting(false);
-        await refreshDashboard();
+        if (Array.isArray(data.guests)) {
+          setGuests(data.guests);
+        } else {
+          await refreshDashboard();
+        }
       }
     } finally {
       setSavingGuest(false);
@@ -359,11 +364,19 @@ export default function AdminClient({
 
   const handleDeleteRow = async (code: string) => {
     if (!window.confirm(`Delete RSVP / invitation "${code}"?`)) return;
+    setGuests((prev) =>
+      prev.filter((g) => g.code.toLowerCase() !== code.toLowerCase())
+    );
     const res = await fetch(
       `/api/admin/guests?code=${encodeURIComponent(code)}`,
       { method: 'DELETE' }
     );
     if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data && Array.isArray(data.guests)) {
+        setGuests(data.guests);
+      }
+    } else {
       await refreshDashboard();
     }
   };
@@ -492,6 +505,155 @@ export default function AdminClient({
     );
   };
 
+  const handleExportJsonBackup = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      settings,
+      guests
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Samer_Rafca_DB_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBackupFile = async (file: File | undefined) => {
+    if (!file) return;
+    setImportingDb(true);
+    setCmsError('');
+    setCmsNotice('');
+
+    try {
+      const lower = file.name.toLowerCase();
+      let parsedGuests: Partial<Guest>[] = [];
+      let parsedSettings: Partial<WeddingSettings> | undefined;
+
+      if (lower.endsWith('.json')) {
+        const raw = await file.text();
+        const json = JSON.parse(raw);
+        if (Array.isArray(json)) {
+          parsedGuests = json;
+        } else if (json && typeof json === 'object') {
+          if (Array.isArray(json.guests)) parsedGuests = json.guests;
+          if (json.settings && typeof json.settings === 'object') {
+            parsedSettings = json.settings;
+          }
+        }
+      } else {
+        // Parse Excel (.xlsx / .xls) or .csv exported from /admin or custom guest sheet
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const targetSheets = wb.SheetNames.includes('All Guests')
+          ? ['All Guests']
+          : wb.SheetNames.filter((n) => !/summary/i.test(n));
+
+        for (const sheetName of targetSheets) {
+          const sheet = wb.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
+          rows.forEach((r, idx) => {
+            const nameEN = String(
+              r['Guest Name (EN)'] ??
+                r['Guest Name'] ??
+                r['Name (English)'] ??
+                r['Name'] ??
+                r['nameEN'] ??
+                ''
+            ).trim();
+            const nameAR = String(
+              r['Guest Name (AR)'] ??
+                r['Arabic Name'] ??
+                r['الاسم'] ??
+                r['nameAR'] ??
+                nameEN
+            ).trim();
+            if (!nameEN && !nameAR) return;
+
+            const code = String(
+              r['Code'] ?? r['Guest Code'] ?? r['code'] ?? `imp-${idx + 1}`
+            ).trim();
+            const rawStatus = String(
+              r['Status'] ?? r['Attendance'] ?? r['status'] ?? 'Pending'
+            ).trim();
+            const status: RsvpStatus =
+              /confirm/i.test(rawStatus)
+                ? 'Confirmed'
+                : /declin/i.test(rawStatus)
+                  ? 'Declined'
+                  : 'Pending';
+            const attending =
+              Number(
+                r['Total Attending'] ??
+                  r['Party Size'] ??
+                  r['Attending'] ??
+                  r['attendingSeats'] ??
+                  (status === 'Confirmed' ? 1 : 0)
+              ) || 0;
+            const maxSeats =
+              Number(r['Max Seats'] ?? r['maxSeats'] ?? Math.max(5, attending)) ||
+              5;
+            const message = String(
+              r['Message'] ?? r['Wishes'] ?? r['Notes'] ?? r['message'] ?? ''
+            ).trim();
+            const updatedAt = String(
+              r['Last Updated'] ?? r['Timestamp'] ?? r['updatedAt'] ?? ''
+            ).trim();
+
+            parsedGuests.push({
+              code,
+              nameEN: nameEN || nameAR,
+              nameAR: nameAR || nameEN,
+              maxSeats,
+              status,
+              attendingSeats: status === 'Confirmed' ? Math.max(1, attending) : 0,
+              message,
+              updatedAt
+            });
+          });
+        }
+      }
+
+      if (parsedGuests.length === 0 && !parsedSettings) {
+        throw new Error(
+          'No guest rows or settings found in file. Upload LATEST-WEDDING-DB.json (from export-blobs.mjs) or a previously exported Wedding RSVPs .xlsx file.'
+        );
+      }
+
+      const res = await fetch('/api/admin/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          guests: parsedGuests,
+          settings: parsedSettings,
+          mode: 'merge'
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Import failed');
+      }
+
+      if (Array.isArray(data.guests)) setGuests(data.guests);
+      if (data.settings) setSettings(data.settings);
+      if (data.storageInfo) setStorageInfo(data.storageInfo);
+      setActiveTab('guests');
+      setCmsNotice(
+        `Imported ${data.importedCount} guest entries${
+          parsedSettings ? ' + CMS settings' : ''
+        } ✓`
+      );
+      setTimeout(() => setCmsNotice(''), 5000);
+    } catch (err) {
+      setCmsError(err instanceof Error ? err.message : 'Failed to import file');
+    } finally {
+      setImportingDb(false);
+    }
+  };
+
   if (!authenticated) {
     return (
       <div className="admin-shell">
@@ -567,6 +729,7 @@ export default function AdminClient({
                 <span
                   className={`storage-pill ${
                     storageInfo.database === 'postgres' ||
+                    storageInfo.database === 'google-sheets' ||
                     storageInfo.database === 'vercel-blob'
                       ? 'cloud'
                       : storageInfo.database === 'ephemeral-tmp'
@@ -577,11 +740,13 @@ export default function AdminClient({
                   DB:{' '}
                   {storageInfo.database === 'postgres'
                     ? 'Vercel Postgres / Neon ✓'
-                    : storageInfo.database === 'vercel-blob'
-                      ? 'Vercel Cloud Store ✓'
-                      : storageInfo.database === 'local-file'
-                        ? 'Local File (Dev)'
-                        : 'Temp Memory'}
+                    : storageInfo.database === 'google-sheets'
+                      ? 'Google Sheets DB ✓'
+                      : storageInfo.database === 'vercel-blob'
+                        ? 'Vercel Cloud Store ✓'
+                        : storageInfo.database === 'local-file'
+                          ? 'Local File (Dev)'
+                          : 'Temp Memory (Connect Google Sheets or Postgres)'}
                 </span>
                 <span
                   className={`storage-pill ${
@@ -616,6 +781,33 @@ export default function AdminClient({
             <Link href="/" target="_blank" className="btn-outline-dark">
               <ExternalLink size={15} /> View Live Page
             </Link>
+            <label
+              className="btn-outline-dark"
+              style={{ cursor: importingDb ? 'wait' : 'pointer' }}
+              title="Import LATEST-WEDDING-DB.json (from export-blobs.mjs) or a previously exported Wedding RSVPs .xlsx file"
+            >
+              <Upload size={15} />
+              {importingDb ? 'Importing...' : 'Import Old DB (.xlsx / .json)'}
+              <input
+                type="file"
+                accept=".json,.xlsx,.xls,.csv"
+                hidden
+                disabled={importingDb}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  handleImportBackupFile(f);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={handleExportJsonBackup}
+              className="btn-outline-dark"
+              title="Download full JSON backup of all guests & CMS settings"
+            >
+              <Download size={15} /> Backup (.json)
+            </button>
             <button
               type="button"
               onClick={handleExportExcel}

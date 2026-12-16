@@ -115,7 +115,12 @@ export interface WeddingSettings {
 }
 
 export interface StorageInfo {
-  database: 'postgres' | 'vercel-blob' | 'local-file' | 'ephemeral-tmp';
+  database:
+    | 'postgres'
+    | 'google-sheets'
+    | 'vercel-blob'
+    | 'local-file'
+    | 'ephemeral-tmp';
   media: 'vercel-blob' | 'local-public' | 'url-only';
   isVercel: boolean;
 }
@@ -227,15 +232,4 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
     'https://whish.page.link/?link=https%3A%2F%2Fwhish.money&apn=money.whish.android&ibi=money.whish.iphone&isi=1284243483&efr=1'
 };
 
-export const SAMPLE_GUESTS: Guest[] = [
-  {
-    code: '9j3',
-    nameEN: 'Sako & Aimée',
-    nameAR: 'ساكو وإيمي',
-    maxSeats: 5,
-    status: 'Pending',
-    attendingSeats: 0,
-    message: '',
-    updatedAt: ''
-  }
-];
+export const SAMPLE_GUESTS: Guest[] = [];
