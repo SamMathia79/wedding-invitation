@@ -1335,7 +1335,7 @@ export default function AdminClient({
                     type="text"
                     value={settings.musicUrl}
                     onChange={(e) => updateField('musicUrl', e.target.value)}
-                    placeholder="/assets/wedding.wav or https://..."
+                    placeholder="/assets/wedding_invite_loop.mp3 or https://..."
                   />
                 </div>
               </div>
