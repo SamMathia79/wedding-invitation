@@ -116,6 +116,7 @@ export interface WeddingSettings {
 
 export interface StorageInfo {
   database:
+    | 'upstash-redis'
     | 'postgres'
     | 'google-sheets'
     | 'vercel-blob'

@@ -45,7 +45,7 @@ async function main() {
   let cursor;
   let downloaded = 0;
   let skipped = 0;
-  const stateJsonBlobs = [];
+  const allBlobs = [];
 
   try {
     do {
@@ -54,35 +54,46 @@ async function main() {
         cursor,
         limit: 1000
       });
-
-      for (const blob of blobs) {
-        const dest = path.join(outDir, blob.pathname);
-        if (/wedding-db-.*\/state.*\.json$/i.test(blob.pathname)) {
-          stateJsonBlobs.push({ ...blob, localPath: dest });
-        }
-
-        if (fs.existsSync(dest) && fs.statSync(dest).size === blob.size) {
-          skipped++;
-          console.log(`Skipped (already downloaded): ${blob.pathname}`);
-          continue;
-        }
-
-        fs.mkdirSync(path.dirname(dest), { recursive: true });
-        const res = await fetch(blob.url);
-        if (!res.ok) {
-          throw new Error(
-            `Failed to download ${blob.pathname} (${blob.url}): HTTP ${res.status}`
-          );
-        }
-        fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
-        downloaded++;
-        console.log(
-          `Downloaded [${downloaded}]: ${blob.pathname} (${(blob.size / 1024).toFixed(1)} KB)`
-        );
-      }
-
+      allBlobs.push(...blobs);
       cursor = nextCursor;
     } while (cursor);
+
+    // Always download the small wedding-db state-*.json files FIRST before large media files!
+    allBlobs.sort((a, b) => {
+      const aIsDb = /wedding-db-.*\/state.*\.json$/i.test(a.pathname) ? 0 : 1;
+      const bIsDb = /wedding-db-.*\/state.*\.json$/i.test(b.pathname) ? 0 : 1;
+      if (aIsDb !== bIsDb) return aIsDb - bIsDb;
+      return (
+        new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+      );
+    });
+
+    const stateJsonBlobs = [];
+    for (const blob of allBlobs) {
+      const dest = path.join(outDir, blob.pathname);
+      if (/wedding-db-.*\/state.*\.json$/i.test(blob.pathname)) {
+        stateJsonBlobs.push({ ...blob, localPath: dest });
+      }
+
+      if (fs.existsSync(dest) && fs.statSync(dest).size === blob.size) {
+        skipped++;
+        console.log(`Skipped (already downloaded): ${blob.pathname}`);
+        continue;
+      }
+
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      const res = await fetch(blob.url);
+      if (!res.ok) {
+        throw new Error(
+          `Failed to download ${blob.pathname} (${blob.url}): HTTP ${res.status}`
+        );
+      }
+      fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
+      downloaded++;
+      console.log(
+        `Downloaded [${downloaded}]: ${blob.pathname} (${(blob.size / 1024).toFixed(1)} KB)`
+      );
+    }
 
     console.log(
       `\nDone! Downloaded ${downloaded} file(s), skipped ${skipped} existing file(s) into: ${outDir}`

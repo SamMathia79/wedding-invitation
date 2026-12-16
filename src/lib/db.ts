@@ -13,6 +13,11 @@ import {
   upsertGuestInGoogleSheet
 } from './googleSheets';
 import {
+  isUpstashConfigured,
+  readUpstashDb,
+  writeUpstashDb
+} from './upstashRedis';
+import {
   DEFAULT_SETTINGS,
   Guest,
   RsvpStatus,
@@ -33,6 +38,7 @@ function getDatabaseUrl(): string | undefined {
 }
 
 export function getStorageInfo(): StorageInfo {
+  const hasRedis = isUpstashConfigured();
   const hasDb = Boolean(getDatabaseUrl());
   const hasSheets = isGoogleSheetsConfigured();
   const hasBlob =
@@ -40,15 +46,17 @@ export function getStorageInfo(): StorageInfo {
   const isVercel = Boolean(process.env.VERCEL);
 
   return {
-    database: hasDb
-      ? 'postgres'
-      : hasSheets
-        ? 'google-sheets'
-        : hasBlob
-          ? 'vercel-blob'
-          : isVercel
-            ? 'ephemeral-tmp'
-            : 'local-file',
+    database: hasRedis
+      ? 'upstash-redis'
+      : hasDb
+        ? 'postgres'
+        : hasSheets
+          ? 'google-sheets'
+          : hasBlob
+            ? 'vercel-blob'
+            : isVercel
+              ? 'ephemeral-tmp'
+              : 'local-file',
     media: hasBlob ? 'vercel-blob' : isVercel ? 'url-only' : 'local-public',
     isVercel
   };
@@ -149,6 +157,17 @@ async function writeLocalFallbackDb(data: JsonDbSchema): Promise<void> {
 }
 
 async function readJsonDb(): Promise<JsonDbSchema> {
+  // 1. Fast NoSQL JSON persistence via Upstash Redis (~2-5ms, 500k free req/mo)
+  if (isUpstashConfigured()) {
+    const redisDoc = await readUpstashDb();
+    if (redisDoc) {
+      return {
+        settings: sanitizeSuspendedBlobMedia(redisDoc.settings || {}),
+        guests: Array.isArray(redisDoc.guests) ? redisDoc.guests : []
+      };
+    }
+  }
+
   let blobUnavailable = blobStoreSuspended;
 
   if (process.env.BLOB_READ_WRITE_TOKEN && !blobStoreSuspended) {
@@ -213,6 +232,14 @@ async function readJsonDb(): Promise<JsonDbSchema> {
 }
 
 async function writeJsonDb(data: JsonDbSchema): Promise<void> {
+  if (isUpstashConfigured()) {
+    const ok = await writeUpstashDb({
+      settings: data.settings || {},
+      guests: Array.isArray(data.guests) ? data.guests : []
+    });
+    if (ok) return;
+  }
+
   if (process.env.BLOB_READ_WRITE_TOKEN && !blobStoreSuspended) {
     try {
       const prefix = getBlobStatePrefix();
@@ -266,7 +293,7 @@ export async function getSettings(): Promise<WeddingSettings> {
         : merged;
     }
 
-    if (isGoogleSheetsConfigured()) {
+    if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
       const sheetSettings = await readSettingsFromGoogleSheet();
       if (sheetSettings && Object.keys(sheetSettings).length > 0) {
         const merged = { ...DEFAULT_SETTINGS, ...sheetSettings };
@@ -314,7 +341,7 @@ export async function saveSettings(
     return next;
   }
 
-  if (isGoogleSheetsConfigured()) {
+  if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
     const current = await getSettings();
     const merged: WeddingSettings = {
       ...DEFAULT_SETTINGS,
@@ -334,7 +361,11 @@ export async function saveSettings(
     ...filtered
   };
   await writeJsonDb(db);
-  return { ...DEFAULT_SETTINGS, ...db.settings };
+  const nextSettings = { ...DEFAULT_SETTINGS, ...db.settings };
+  if (isUpstashConfigured() && isGoogleSheetsConfigured()) {
+    await saveSettingsToGoogleSheet(nextSettings);
+  }
+  return nextSettings;
 }
 
 export async function listGuests(): Promise<Guest[]> {
@@ -357,7 +388,7 @@ export async function listGuests(): Promise<Guest[]> {
     }));
   }
 
-  if (isGoogleSheetsConfigured()) {
+  if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
     const sheetGuests = await readGuestsFromGoogleSheet();
     if (sheetGuests !== null) {
       return sheetGuests;
@@ -394,7 +425,7 @@ export async function getGuestByCode(code: string): Promise<Guest | null> {
     };
   }
 
-  if (isGoogleSheetsConfigured()) {
+  if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
     const sheetGuests = await readGuestsFromGoogleSheet();
     if (sheetGuests !== null) {
       return (
@@ -471,7 +502,7 @@ export async function upsertGuest(input: UpsertGuestInput): Promise<Guest> {
     return record;
   }
 
-  if (isGoogleSheetsConfigured()) {
+  if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
     const ok = await upsertGuestInGoogleSheet(record);
     if (ok) return record;
   }
@@ -486,6 +517,9 @@ export async function upsertGuest(input: UpsertGuestInput): Promise<Guest> {
     db.guests.push(record);
   }
   await writeJsonDb(db);
+  if (isUpstashConfigured() && isGoogleSheetsConfigured()) {
+    await upsertGuestInGoogleSheet(record);
+  }
   return record;
 }
 
@@ -502,7 +536,7 @@ export async function deleteGuest(code: string): Promise<boolean> {
     return true;
   }
 
-  if (isGoogleSheetsConfigured()) {
+  if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
     const ok = await deleteGuestFromGoogleSheet(cleanCode);
     if (ok) return true;
   }
@@ -513,6 +547,9 @@ export async function deleteGuest(code: string): Promise<boolean> {
     (g) => g.code.trim().toLowerCase() !== cleanCode.toLowerCase()
   );
   await writeJsonDb(db);
+  if (isUpstashConfigured() && isGoogleSheetsConfigured()) {
+    await deleteGuestFromGoogleSheet(cleanCode);
+  }
   return db.guests.length < before;
 }
 
@@ -592,7 +629,7 @@ export async function submitRsvp(params: {
       return { ok: true, guest: updated, sheetSynced };
     }
 
-    if (isGoogleSheetsConfigured()) {
+    if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
       const sheetSynced = await upsertGuestInGoogleSheet(updated, phone);
       if (sheetSynced) {
         return { ok: true, guest: updated, sheetSynced: true };
@@ -607,7 +644,11 @@ export async function submitRsvp(params: {
       db.guests[idx] = updated;
       await writeJsonDb(db);
     }
-    return { ok: true, guest: updated, sheetSynced: false };
+    const sheetSynced =
+      isUpstashConfigured() && isGoogleSheetsConfigured()
+        ? await upsertGuestInGoogleSheet(updated, phone)
+        : false;
+    return { ok: true, guest: updated, sheetSynced };
   }
 
   const guestName = String(params.guestName || '').trim();
@@ -647,7 +688,7 @@ export async function submitRsvp(params: {
     return { ok: true, guest: created, sheetSynced };
   }
 
-  if (isGoogleSheetsConfigured()) {
+  if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
     const sheetSynced = await upsertGuestInGoogleSheet(created, phone);
     if (sheetSynced) {
       return { ok: true, guest: created, sheetSynced: true };
@@ -657,7 +698,11 @@ export async function submitRsvp(params: {
   const db = await readJsonDb();
   db.guests.unshift(created);
   await writeJsonDb(db);
-  return { ok: true, guest: created, sheetSynced: false };
+  const sheetSynced =
+    isUpstashConfigured() && isGoogleSheetsConfigured()
+      ? await upsertGuestInGoogleSheet(created, phone)
+      : false;
+  return { ok: true, guest: created, sheetSynced };
 }
 
 export async function importDatabaseBackup(payload: {
@@ -738,7 +783,7 @@ export async function importDatabaseBackup(payload: {
     };
   }
 
-  if (isGoogleSheetsConfigured()) {
+  if (!isUpstashConfigured() && isGoogleSheetsConfigured()) {
     const current = mode === 'replace' ? [] : await listGuests();
     const byCode = new Map<string, Guest>();
     [...current].reverse().forEach((g) => byCode.set(g.code.toLowerCase(), g));
@@ -760,6 +805,9 @@ export async function importDatabaseBackup(payload: {
   normalizedIncoming.forEach((g) => byCode.set(g.code.toLowerCase(), g));
   db.guests = Array.from(byCode.values());
   await writeJsonDb(db);
+  if (isUpstashConfigured() && isGoogleSheetsConfigured()) {
+    await replaceAllGuestsInGoogleSheet([...db.guests].reverse());
+  }
 
   return {
     importedCount: normalizedIncoming.length,

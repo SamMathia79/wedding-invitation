@@ -105,6 +105,7 @@ export default function AdminClient({
   const [cmsError, setCmsError] = useState<string>('');
   const [savingSettings, setSavingSettings] = useState(false);
   const [importingDb, setImportingDb] = useState(false);
+  const [recoveringBlob, setRecoveringBlob] = useState(false);
 
   // Add/Edit Guest form state
   const [gCode, setGCode] = useState('');
@@ -654,6 +655,32 @@ export default function AdminClient({
     }
   };
 
+  const handleRecoverFromBlob = async () => {
+    setRecoveringBlob(true);
+    setCmsError('');
+    setCmsNotice('');
+    try {
+      const res = await fetch('/api/admin/recover-blob', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setCmsError(data.error || 'Old Blob store is still suspended.');
+        return;
+      }
+      if (Array.isArray(data.guests)) setGuests(data.guests);
+      if (data.settings) setSettings(data.settings);
+      if (data.storageInfo) setStorageInfo(data.storageInfo);
+      setActiveTab('guests');
+      setCmsNotice(
+        `Recovered ${data.importedCount} guest entries from old Blob snapshot (${data.snapshotSavedAt}) ✓`
+      );
+      setTimeout(() => setCmsNotice(''), 6000);
+    } catch {
+      setCmsError('Network error while checking old Blob snapshot.');
+    } finally {
+      setRecoveringBlob(false);
+    }
+  };
+
   if (!authenticated) {
     return (
       <div className="admin-shell">
@@ -728,6 +755,7 @@ export default function AdminClient({
               <div className="storage-pills">
                 <span
                   className={`storage-pill ${
+                    storageInfo.database === 'upstash-redis' ||
                     storageInfo.database === 'postgres' ||
                     storageInfo.database === 'google-sheets' ||
                     storageInfo.database === 'vercel-blob'
@@ -738,15 +766,17 @@ export default function AdminClient({
                   }`}
                 >
                   DB:{' '}
-                  {storageInfo.database === 'postgres'
-                    ? 'Vercel Postgres / Neon ✓'
-                    : storageInfo.database === 'google-sheets'
-                      ? 'Google Sheets DB ✓'
-                      : storageInfo.database === 'vercel-blob'
-                        ? 'Vercel Cloud Store ✓'
-                        : storageInfo.database === 'local-file'
-                          ? 'Local File (Dev)'
-                          : 'Temp Memory (Connect Google Sheets or Postgres)'}
+                  {storageInfo.database === 'upstash-redis'
+                    ? 'Upstash Redis (NoSQL JSON) ✓'
+                    : storageInfo.database === 'postgres'
+                      ? 'Vercel Postgres / Neon ✓'
+                      : storageInfo.database === 'google-sheets'
+                        ? 'Google Sheets DB ✓'
+                        : storageInfo.database === 'vercel-blob'
+                          ? 'Vercel Cloud Store ✓'
+                          : storageInfo.database === 'local-file'
+                            ? 'Local File (Dev)'
+                            : 'Temp Memory (Connect Upstash Redis, Sheets, or Postgres)'}
                 </span>
                 <span
                   className={`storage-pill ${
@@ -781,6 +811,19 @@ export default function AdminClient({
             <Link href="/" target="_blank" className="btn-outline-dark">
               <ExternalLink size={15} /> View Live Page
             </Link>
+            <button
+              type="button"
+              disabled={recoveringBlob}
+              onClick={handleRecoverFromBlob}
+              className="btn-outline-dark"
+              title="Automatically pull your Dec 15 old DB snapshot directly from Vercel Blob into the new DB as soon as Blob unlocks/resets"
+            >
+              <RefreshCw
+                size={15}
+                className={recoveringBlob ? 'spin' : undefined}
+              />{' '}
+              {recoveringBlob ? 'Checking Old Blob...' : 'Sync Old Blob DB'}
+            </button>
             <label
               className="btn-outline-dark"
               style={{ cursor: importingDb ? 'wait' : 'pointer' }}
