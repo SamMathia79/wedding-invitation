@@ -4,6 +4,10 @@ import path from 'path';
 import { neon } from '@neondatabase/serverless';
 import { del, list, put } from '@vercel/blob';
 import {
+  isGoogleSheetsConfigured,
+  readGuestsFromGoogleSheet
+} from './googleSheets';
+import {
   DEFAULT_SETTINGS,
   Guest,
   RsvpStatus,
@@ -324,6 +328,13 @@ export async function listGuests(): Promise<Guest[]> {
       message: String(r.message || ''),
       updatedAt: String(r.updated_at || '')
     }));
+  }
+
+  if (isGoogleSheetsConfigured()) {
+    const sheetGuests = await readGuestsFromGoogleSheet();
+    if (sheetGuests && sheetGuests.length > 0) {
+      return sheetGuests;
+    }
   }
 
   const db = await readJsonDb();
