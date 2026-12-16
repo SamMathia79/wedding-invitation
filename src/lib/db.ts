@@ -112,42 +112,94 @@ function getLocalDbPath(): string {
   return path.join(process.cwd(), 'data', 'wedding-db.json');
 }
 
+const MEDIA_SETTING_KEYS: (keyof WeddingSettings)[] = [
+  'bgCurtain',
+  'bgHero',
+  'bgWelcome',
+  'bgLocation',
+  'bgGift',
+  'bgVenue',
+  'ogImage',
+  'musicUrl'
+];
+
+function sanitizeSuspendedBlobMedia(
+  settings: Partial<WeddingSettings>
+): Partial<WeddingSettings> {
+  const cleaned: Partial<WeddingSettings> = { ...settings };
+  for (const key of MEDIA_SETTING_KEYS) {
+    const val = cleaned[key];
+    if (typeof val === 'string' && val.includes('blob.vercel-storage.com')) {
+      cleaned[key] = DEFAULT_SETTINGS[key];
+    }
+  }
+  return cleaned;
+}
+
+async function writeLocalFallbackDb(data: JsonDbSchema): Promise<void> {
+  try {
+    const dbPath = getLocalDbPath();
+    await fs.mkdir(path.dirname(dbPath), { recursive: true });
+    await fs.writeFile(dbPath, JSON.stringify(data, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('Local fallback DB write skipped:', err);
+  }
+}
+
 async function readJsonDb(): Promise<JsonDbSchema> {
+  let blobUnavailable = false;
+
   // Cloud persistence via Vercel Blob when BLOB_READ_WRITE_TOKEN is set
   if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const prefix = getBlobStatePrefix();
-    const { blobs } = await list({ prefix });
-    if (blobs.length > 0) {
-      const sorted = [...blobs].sort(
-        (a, b) =>
-          new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
-      );
-      const res = await fetch(sorted[0].url, { cache: 'no-store' });
-      if (res.ok) {
-        const parsed = (await res.json()) as JsonDbSchema;
-        return {
-          settings: parsed.settings || {},
-          guests: Array.isArray(parsed.guests)
-            ? parsed.guests
-            : [...SAMPLE_GUESTS]
+    try {
+      const prefix = getBlobStatePrefix();
+      const { blobs } = await list({ prefix });
+      if (blobs.length > 0) {
+        const sorted = [...blobs].sort(
+          (a, b) =>
+            new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+        );
+        const res = await fetch(sorted[0].url, { cache: 'no-store' });
+        if (res.ok) {
+          const parsed = (await res.json()) as JsonDbSchema;
+          return {
+            settings: parsed.settings || {},
+            guests: Array.isArray(parsed.guests)
+              ? parsed.guests
+              : [...SAMPLE_GUESTS]
+          };
+        }
+        blobUnavailable = true;
+        console.warn(
+          `Blob state URL returned HTTP ${res.status}, using local/default fallback.`
+        );
+      } else {
+        const initial: JsonDbSchema = {
+          settings: { ...DEFAULT_SETTINGS },
+          guests: [...SAMPLE_GUESTS]
         };
+        await writeJsonDb(initial);
+        return initial;
       }
+    } catch (error) {
+      blobUnavailable = true;
+      console.warn(
+        'Blob store unavailable or suspended, using local/default fallback:',
+        error
+      );
     }
-    const initial: JsonDbSchema = {
-      settings: { ...DEFAULT_SETTINGS },
-      guests: [...SAMPLE_GUESTS]
-    };
-    await writeJsonDb(initial);
-    return initial;
   }
 
-  // Local file persistence in development
+  // Local file / ephemeral /tmp fallback (also used when Blob store is suspended)
   const dbPath = getLocalDbPath();
   try {
     const raw = await fs.readFile(dbPath, 'utf8');
     const parsed = JSON.parse(raw) as JsonDbSchema;
+    const rawSettings = parsed.settings || {};
     return {
-      settings: parsed.settings || {},
+      settings: blobUnavailable
+        ? sanitizeSuspendedBlobMedia(rawSettings)
+        : rawSettings,
       guests: Array.isArray(parsed.guests) ? parsed.guests : [...SAMPLE_GUESTS]
     };
   } catch {
@@ -155,30 +207,35 @@ async function readJsonDb(): Promise<JsonDbSchema> {
       settings: { ...DEFAULT_SETTINGS },
       guests: [...SAMPLE_GUESTS]
     };
-    await writeJsonDb(initial);
+    await writeLocalFallbackDb(initial);
     return initial;
   }
 }
 
 async function writeJsonDb(data: JsonDbSchema): Promise<void> {
   if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const prefix = getBlobStatePrefix();
-    const { blobs: oldBlobs } = await list({ prefix });
-    await put(`${prefix}-${Date.now()}.json`, JSON.stringify(data, null, 2), {
-      access: 'public',
-      addRandomSuffix: true,
-      contentType: 'application/json',
-      cacheControlMaxAge: 0
-    });
-    if (oldBlobs.length > 0) {
-      await del(oldBlobs.map((b) => b.url)).catch(() => {});
+    try {
+      const prefix = getBlobStatePrefix();
+      const { blobs: oldBlobs } = await list({ prefix });
+      await put(`${prefix}-${Date.now()}.json`, JSON.stringify(data, null, 2), {
+        access: 'public',
+        addRandomSuffix: true,
+        contentType: 'application/json',
+        cacheControlMaxAge: 0
+      });
+      if (oldBlobs.length > 0) {
+        await del(oldBlobs.map((b) => b.url)).catch(() => {});
+      }
+      return;
+    } catch (error) {
+      console.warn(
+        'Blob store unavailable or suspended during write, falling back to local file:',
+        error
+      );
     }
-    return;
   }
 
-  const dbPath = getLocalDbPath();
-  await fs.mkdir(path.dirname(dbPath), { recursive: true });
-  await fs.writeFile(dbPath, JSON.stringify(data, null, 2), 'utf8');
+  await writeLocalFallbackDb(data);
 }
 
 // ==========================================================
@@ -191,24 +248,29 @@ function normalizeStatus(status?: string): RsvpStatus {
 }
 
 export async function getSettings(): Promise<WeddingSettings> {
-  const sql = await getSql();
-  if (sql) {
-    const rows = await sql`SELECT key, value FROM wedding_settings`;
-    const merged: WeddingSettings = { ...DEFAULT_SETTINGS };
-    for (const row of rows) {
-      const k = String(row.key) as keyof WeddingSettings;
-      if (k in merged) {
-        merged[k] = String(row.value ?? '');
+  try {
+    const sql = await getSql();
+    if (sql) {
+      const rows = await sql`SELECT key, value FROM wedding_settings`;
+      const merged: WeddingSettings = { ...DEFAULT_SETTINGS };
+      for (const row of rows) {
+        const k = String(row.key) as keyof WeddingSettings;
+        if (k in merged) {
+          merged[k] = String(row.value ?? '');
+        }
       }
+      return merged;
     }
-    return merged;
-  }
 
-  const db = await readJsonDb();
-  return {
-    ...DEFAULT_SETTINGS,
-    ...db.settings
-  };
+    const db = await readJsonDb();
+    return {
+      ...DEFAULT_SETTINGS,
+      ...db.settings
+    };
+  } catch (error) {
+    console.warn('getSettings fallback to DEFAULT_SETTINGS:', error);
+    return { ...DEFAULT_SETTINGS };
+  }
 }
 
 export async function saveSettings(

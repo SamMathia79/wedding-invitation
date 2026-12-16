@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import InvitationClient from '@/components/InvitationClient';
 import { getGuestByCode, getSettings } from '@/lib/db';
+import { DEFAULT_SETTINGS, Guest, WeddingSettings } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,15 +9,31 @@ interface PageProps {
   searchParams: Promise<{ g?: string }>;
 }
 
+async function loadHomePageData(code: string): Promise<{
+  settings: WeddingSettings;
+  guest: Guest | null;
+}> {
+  try {
+    const [settings, guest] = await Promise.all([
+      getSettings(),
+      code ? getGuestByCode(code) : Promise.resolve(null)
+    ]);
+    return { settings, guest };
+  } catch (error) {
+    console.warn(
+      'Blob store unavailable or suspended on homepage, using local fallback:',
+      error
+    );
+    return { settings: { ...DEFAULT_SETTINGS }, guest: null };
+  }
+}
+
 export async function generateMetadata({
   searchParams
 }: PageProps): Promise<Metadata> {
   const params = await searchParams;
   const code = (params.g || '').trim();
-  const [settings, guest] = await Promise.all([
-    getSettings(),
-    code ? getGuestByCode(code) : Promise.resolve(null)
-  ]);
+  const { settings, guest } = await loadHomePageData(code);
 
   const coupleEN = (settings.coupleNamesEN || 'Samer & Rafca')
     .replace(/\s*\n+\s*/g, ' ')
@@ -67,10 +84,7 @@ export async function generateMetadata({
 export default async function HomePage({ searchParams }: PageProps) {
   const params = await searchParams;
   const code = (params.g || '').trim();
-  const [settings, guest] = await Promise.all([
-    getSettings(),
-    code ? getGuestByCode(code) : Promise.resolve(null)
-  ]);
+  const { settings, guest } = await loadHomePageData(code);
 
   return (
     <InvitationClient

@@ -132,7 +132,7 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   bgGift: '/assets/bg-hero.jpg',
   bgVenue: '/assets/bg-curtain.jpg',
   ogImage: '/assets/og-whatsapp.jpg',
-  musicUrl: '/assets/wedding.wav',
+  musicUrl: '',
   musicEnabled: 'true',
 
   // General Page Typography & Theme
