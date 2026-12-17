@@ -127,7 +127,7 @@ export interface StorageInfo {
 }
 
 export const WEDDING_DATE_ISO = '2027-01-03T15:00:00+02:00';
-export const RSVP_DEADLINE_ISO = '2026-12-15T23:59:59+02:00';
+export const RSVP_DEADLINE_ISO = '2026-12-25T23:59:59+02:00';
 
 export const DEFAULT_SETTINGS: WeddingSettings = {
   // Media (Matches samer-and-rafca.vercel.app)
@@ -179,8 +179,8 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   curtainDatePill: 'JANUARY 3, 2027 • 3:00 PM',
   weddingDateIso: WEDDING_DATE_ISO,
   rsvpDeadlineIso: RSVP_DEADLINE_ISO,
-  rsvpDeadlineEN: '15TH OF DECEMBER 2026',
-  rsvpDeadlineAR: '١٥ كانون الأول ٢٠٢٦',
+  rsvpDeadlineEN: '25TH OF DECEMBER 2026',
+  rsvpDeadlineAR: '٢٥ كانون الأول ٢٠٢٦',
   guestTitleDefaultEN: 'Dear Honored Guest',
   guestTitleDefaultAR: 'عزيزنا ضيفنا الكريم',
   verseEN:
