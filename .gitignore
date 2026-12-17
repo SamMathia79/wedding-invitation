@@ -6,3 +6,5 @@ dist/
 .vercel
 .env*
 recovered-blobs/
+.open-next/
+.wrangler/
